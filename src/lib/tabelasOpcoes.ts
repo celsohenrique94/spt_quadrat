@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { LISTA_TABELAS_OPCOES, type ChaveTabelaOpcao } from "@/lib/listaTabelasOpcoes";
 import { prisma } from "@/lib/prisma";
 import {
   errosPorCampo,
@@ -48,7 +49,6 @@ function ordenarPorNome(opcoes: OpcaoCadastrada[]) {
 }
 
 interface DefinicaoTabela<Dados extends { nome: string }> {
-  titulo: string;
   descricao: string;
   exemplo: string;
   esquema: z.ZodType<Dados>;
@@ -64,7 +64,7 @@ function definirTabela<Dados extends { nome: string }>({
   registrar,
   editar,
   ...apresentacao
-}: DefinicaoTabela<Dados>): TabelaOpcao {
+}: DefinicaoTabela<Dados>): Omit<TabelaOpcao, "titulo"> {
   return {
     ...apresentacao,
     listar: async () => ordenarPorNome(await listar()),
@@ -89,10 +89,10 @@ const listarSoftwares = async () =>
 const listarCategoriasEquipamento = async () =>
   ordenarPorNome(await prisma.categoriaEquipamento.findMany({ select: SELECAO_OPCAO }));
 
-// A chave de cada tabela é o trecho do endereço: /admin/opcoes/<chave>. A ordem é a da barra lateral.
-export const TABELAS_OPCOES: Record<string, TabelaOpcao> = {
+// O nome e o endereço de cada tabela ficam em LISTA_TABELAS_OPCOES. O Record exige uma definição
+// para cada chave da lista: se uma tabela entrar na lista sem definição aqui, o TypeScript acusa.
+const DEFINICOES_TABELAS_OPCOES: Record<ChaveTabelaOpcao, Omit<TabelaOpcao, "titulo">> = {
   "tipos-elemento": definirTabela({
-    titulo: "Tipos de elemento",
     descricao: "Tipo do elemento (campo e desenho usam o mesmo).",
     exemplo: "Ex.: Ponto",
     esquema: esquemaTipoElemento,
@@ -101,7 +101,6 @@ export const TABELAS_OPCOES: Record<string, TabelaOpcao> = {
     editar: (id, dados) => prisma.tipoElemento.update({ where: { id }, data: dados }),
   }),
   "categorias-elemento": definirTabela({
-    titulo: "Categorias de elemento",
     descricao: "Categoria do elemento.",
     exemplo: "Ex.: Drenagem",
     esquema: esquemaCategoriaElemento,
@@ -110,7 +109,6 @@ export const TABELAS_OPCOES: Record<string, TabelaOpcao> = {
     editar: (id, dados) => prisma.categoriaElemento.update({ where: { id }, data: dados }),
   }),
   softwares: definirTabela({
-    titulo: "Softwares",
     descricao: "Softwares que têm tutoriais.",
     exemplo: "Ex.: Civil 3D",
     esquema: esquemaSoftware,
@@ -119,7 +117,6 @@ export const TABELAS_OPCOES: Record<string, TabelaOpcao> = {
     editar: (id, dados) => prisma.software.update({ where: { id }, data: dados }),
   }),
   "categorias-tutorial": definirTabela({
-    titulo: "Categorias de tutorial",
     descricao: "Categoria do tutorial; cada uma pertence a um software.",
     exemplo: "Ex.: Superfícies",
     esquema: esquemaCategoriaTutorial,
@@ -132,7 +129,6 @@ export const TABELAS_OPCOES: Record<string, TabelaOpcao> = {
     editar: (id, dados) => prisma.categoriaTutorial.update({ where: { id }, data: dados }),
   }),
   contratos: definirTabela({
-    titulo: "Contratos",
     descricao: "Contrato do template.",
     exemplo: "Ex.: IPPUC",
     esquema: esquemaContrato,
@@ -141,7 +137,6 @@ export const TABELAS_OPCOES: Record<string, TabelaOpcao> = {
     editar: (id, dados) => prisma.contrato.update({ where: { id }, data: dados }),
   }),
   atividades: definirTabela({
-    titulo: "Atividades",
     descricao: "Atividade do template.",
     exemplo: "Ex.: Projeto de Subdivisão",
     esquema: esquemaAtividade,
@@ -150,7 +145,6 @@ export const TABELAS_OPCOES: Record<string, TabelaOpcao> = {
     editar: (id, dados) => prisma.atividade.update({ where: { id }, data: dados }),
   }),
   "tipos-arquivo": definirTabela({
-    titulo: "Tipos de arquivo",
     descricao: "Tipo do arquivo para download.",
     exemplo: "Ex.: DWT",
     esquema: esquemaTipoArquivo,
@@ -159,7 +153,6 @@ export const TABELAS_OPCOES: Record<string, TabelaOpcao> = {
     editar: (id, dados) => prisma.tipoArquivo.update({ where: { id }, data: dados }),
   }),
   "categorias-equipamento": definirTabela({
-    titulo: "Categorias de equipamento",
     descricao: "Tipo de aparelho.",
     exemplo: "Ex.: GNSS",
     esquema: esquemaCategoriaEquipamento,
@@ -168,7 +161,6 @@ export const TABELAS_OPCOES: Record<string, TabelaOpcao> = {
     editar: (id, dados) => prisma.categoriaEquipamento.update({ where: { id }, data: dados }),
   }),
   equipamentos: definirTabela({
-    titulo: "Equipamentos",
     descricao: "Modelo do aparelho.",
     exemplo: "Ex.: i93",
     esquema: esquemaEquipamento,
@@ -182,13 +174,14 @@ export const TABELAS_OPCOES: Record<string, TabelaOpcao> = {
   }),
 };
 
-// A chave vem do endereço e do formulário, então pode ser qualquer texto: hasOwn impede que
-// "constructor" ou "toString" encontrem propriedades herdadas do objeto.
-export function buscarTabelaOpcao(chave: string) {
-  return Object.hasOwn(TABELAS_OPCOES, chave) ? TABELAS_OPCOES[chave] : undefined;
+// A chave vem do endereço e do formulário, então pode ser qualquer texto: procurar na lista (e não
+// direto no objeto) impede que "constructor" ou "toString" encontrem algo herdado.
+export function buscarTabelaOpcao(chave: string): TabelaOpcao | undefined {
+  const item = LISTA_TABELAS_OPCOES.find((tabela) => tabela.chave === chave);
+  return item && { ...DEFINICOES_TABELAS_OPCOES[item.chave], titulo: item.titulo };
 }
 
 // Gera as 9 páginas de cada tipo no build (/admin/opcoes/contratos, /admin/opcoes/softwares/registrar...).
 export function gerarParametrosTabelasOpcoes() {
-  return Object.keys(TABELAS_OPCOES).map((tabela) => ({ tabela }));
+  return LISTA_TABELAS_OPCOES.map(({ chave }) => ({ tabela: chave }));
 }

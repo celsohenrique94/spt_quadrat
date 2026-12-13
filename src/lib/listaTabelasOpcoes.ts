@@ -1,0 +1,19 @@
+// Nome e endereço de cada tabela de opções, num arquivo que não acessa o banco: assim a barra lateral,
+// que roda no navegador, e as páginas do admin usam a mesma lista. A ordem é a da barra lateral.
+export const LISTA_TABELAS_OPCOES = [
+  { chave: "tipos-elemento", titulo: "Tipos de elemento" },
+  { chave: "categorias-elemento", titulo: "Categorias de elemento" },
+  { chave: "softwares", titulo: "Softwares" },
+  { chave: "categorias-tutorial", titulo: "Categorias de tutorial" },
+  { chave: "contratos", titulo: "Contratos" },
+  { chave: "atividades", titulo: "Atividades" },
+  { chave: "tipos-arquivo", titulo: "Tipos de arquivo" },
+  { chave: "categorias-equipamento", titulo: "Categorias de equipamento" },
+  { chave: "equipamentos", titulo: "Equipamentos" },
+] as const;
+
+export type ChaveTabelaOpcao = (typeof LISTA_TABELAS_OPCOES)[number]["chave"];
+
+export function caminhoTabelaOpcao(chave: ChaveTabelaOpcao) {
+  return `/admin/opcoes/${chave}`;
+}
