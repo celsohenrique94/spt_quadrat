@@ -18,7 +18,17 @@ export const MENSAGENS = {
   semPassos: "Adicione pelo menos um passo.",
   semLetraOuNumero: "Use pelo menos uma letra ou número.",
   maximo: (limite: number) => `Use no máximo ${limite} caracteres.`,
+  jaExiste: (nome: string) => `Já existe "${nome}".`,
 };
+
+// A tela mostra uma mensagem por campo: fica a primeira encontrada.
+export function errosPorCampo(erro: z.ZodError) {
+  const erros: Record<string, string> = {};
+  for (const problema of erro.issues) {
+    erros[problema.path.join(".")] ??= problema.message;
+  }
+  return erros;
+}
 
 // Os ids do banco são SMALLINT.
 const MAIOR_ID = 32767;
@@ -63,7 +73,7 @@ const linkOpcional = z
   .pipe(z.httpUrl({ error: MENSAGENS.linkInvalido }).nullable());
 
 // O valor da caixa de seleção chega como texto ("3"); vazio vira 0 e é recusado.
-const opcaoSelecionada = z.coerce
+export const opcaoSelecionada = z.coerce
   .number({ error: MENSAGENS.selecione })
   .int(MENSAGENS.selecione)
   .min(1, MENSAGENS.selecione)

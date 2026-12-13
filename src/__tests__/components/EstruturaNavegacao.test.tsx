@@ -54,6 +54,18 @@ describe("EstruturaNavegacao", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("nas páginas internas de uma tabela de opções marca a tabela na barra lateral", () => {
+    simularUsePathname.mockReturnValue("/admin/opcoes/categorias-tutorial/editar");
+
+    render(<EstruturaNavegacao>conteúdo</EstruturaNavegacao>);
+
+    expect(screen.getByRole("link", { name: "Categorias de tutorial" })).toHaveAttribute(
+      "aria-current",
+      "page"
+    );
+    expect(screen.getByRole("link", { name: "Tutoriais" })).not.toHaveAttribute("aria-current");
+  });
+
   it("abre a gaveta pelo botão e fecha ao escolher um link ou pressionar Escape", async () => {
     const usuario = userEvent.setup();
     render(<EstruturaNavegacao>conteúdo</EstruturaNavegacao>);

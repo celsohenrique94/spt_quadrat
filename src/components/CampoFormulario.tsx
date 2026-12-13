@@ -1,4 +1,4 @@
-// Campos dos formulários do Painel Admin. Ainda não salvam nada: a conexão com o banco vem depois.
+// Campos dos formulários do Painel Admin.
 
 const CLASSES_ENTRADA =
   "w-full px-3 py-2.5 text-base text-tinta bg-superficie border border-linha-forte rounded-md placeholder:text-suave focus:border-marca focus:outline-2 focus:-outline-offset-1 focus:outline-marca";
@@ -9,11 +9,37 @@ const CLASSES_SELECAO =
 const CLASSES_ARQUIVO =
   "w-full px-3 py-2 text-sm text-texto bg-superficie border border-linha-forte rounded-md file:mr-3 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-tinta file:bg-sutil-forte file:border-0 file:rounded focus:border-marca focus:outline-2 focus:-outline-offset-1 focus:outline-marca";
 
+// O "!" garante que a cor de erro vença a cor normal, que também está na lista de classes.
+const CLASSES_COM_ERRO = "border-erro! focus:border-erro! focus:outline-erro!";
+
 interface PropriedadesBaseCampo {
   id: string;
   rotulo: string;
   opcional?: boolean;
   ocupaLinhaInteira?: boolean;
+}
+
+// Usadas pelos formulários que gravam no banco: `nome` é a chave que o servidor recebe.
+interface PropriedadesGravacao {
+  nome?: string;
+  erro?: string;
+}
+
+function idMensagemErro(id: string) {
+  return `${id}-erro`;
+}
+
+function propriedadesAcessibilidadeErro(id: string, erro?: string) {
+  return erro ? { "aria-invalid": true, "aria-describedby": idMensagemErro(id) } : {};
+}
+
+function MensagemErro({ id, erro }: { id: string; erro?: string }) {
+  if (!erro) return null;
+  return (
+    <p id={idMensagemErro(id)} className="text-sm text-erro">
+      {erro}
+    </p>
+  );
 }
 
 function RotuloCampo({ id, rotulo, opcional }: PropriedadesBaseCampo) {
@@ -29,22 +55,34 @@ function classesContainer(ocupaLinhaInteira?: boolean) {
   return `flex flex-col gap-1.5 ${ocupaLinhaInteira ? "sm:col-span-2" : ""}`;
 }
 
-interface PropriedadesCampoTexto extends PropriedadesBaseCampo {
+interface PropriedadesCampoTexto extends PropriedadesBaseCampo, PropriedadesGravacao {
   tipo?: "text" | "url";
   exemplo?: string;
+  valorInicial?: string;
 }
 
-export function CampoTexto({ tipo = "text", exemplo, ...propriedades }: PropriedadesCampoTexto) {
+export function CampoTexto({
+  tipo = "text",
+  exemplo,
+  nome,
+  erro,
+  valorInicial,
+  ...propriedades
+}: PropriedadesCampoTexto) {
   return (
     <div className={classesContainer(propriedades.ocupaLinhaInteira)}>
       <RotuloCampo {...propriedades} />
       <input
         id={propriedades.id}
+        name={nome}
         type={tipo}
         placeholder={exemplo}
+        defaultValue={valorInicial}
         required={!propriedades.opcional}
-        className={CLASSES_ENTRADA}
+        className={`${CLASSES_ENTRADA} ${erro ? CLASSES_COM_ERRO : ""}`}
+        {...propriedadesAcessibilidadeErro(propriedades.id, erro)}
       />
+      <MensagemErro id={propriedades.id} erro={erro} />
     </div>
   );
 }
@@ -68,22 +106,53 @@ export function CampoAreaTexto({ exemplo, ...propriedades }: PropriedadesCampoAr
   );
 }
 
-interface PropriedadesCampoSelecao extends PropriedadesBaseCampo {
-  opcoes: string[];
+export interface OpcaoSelecao {
+  valor: string;
+  rotulo: string;
 }
 
-export function CampoSelecao({ opcoes, ...propriedades }: PropriedadesCampoSelecao) {
+interface PropriedadesCampoSelecao extends PropriedadesBaseCampo, PropriedadesGravacao {
+  opcoes: (string | OpcaoSelecao)[];
+  valorInicial?: string;
+  // Seleção controlada: quando a escolha muda outra parte da tela (ex.: o Editar preenche o formulário).
+  valor?: string;
+  aoMudar?: (valor: string) => void;
+}
+
+export function CampoSelecao({
+  opcoes,
+  nome,
+  erro,
+  valorInicial,
+  valor,
+  aoMudar,
+  ...propriedades
+}: PropriedadesCampoSelecao) {
   return (
     <div className={classesContainer(propriedades.ocupaLinhaInteira)}>
       <RotuloCampo {...propriedades} />
-      <select id={propriedades.id} required={!propriedades.opcional} className={CLASSES_SELECAO}>
+      <select
+        id={propriedades.id}
+        name={nome}
+        defaultValue={valor === undefined ? valorInicial : undefined}
+        value={valor}
+        onChange={aoMudar && ((evento) => aoMudar(evento.target.value))}
+        required={!propriedades.opcional}
+        className={`${CLASSES_SELECAO} ${erro ? CLASSES_COM_ERRO : ""}`}
+        {...propriedadesAcessibilidadeErro(propriedades.id, erro)}
+      >
         <option value="">Selecione</option>
-        {opcoes.map((opcao) => (
-          <option key={opcao} value={opcao}>
-            {opcao}
-          </option>
-        ))}
+        {opcoes.map((opcao) => {
+          const { valor: valorOpcao, rotulo } =
+            typeof opcao === "string" ? { valor: opcao, rotulo: opcao } : opcao;
+          return (
+            <option key={valorOpcao} value={valorOpcao}>
+              {rotulo}
+            </option>
+          );
+        })}
       </select>
+      <MensagemErro id={propriedades.id} erro={erro} />
     </div>
   );
 }

@@ -7,7 +7,7 @@ function juntarAcentos(texto: string) {
   return texto.normalize("NFC");
 }
 
-function removerAcentos(texto: string) {
+export function removerAcentos(texto: string) {
   return texto.normalize("NFD").replace(/[̀-ͯ]/g, "");
 }
 

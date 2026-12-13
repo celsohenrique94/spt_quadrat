@@ -8,6 +8,7 @@ import {
   IconeCadastros,
   IconeManualCampo,
   IconeManualDesenho,
+  IconeOpcoes,
   IconePainel,
 } from "@/components/Icones";
 
@@ -49,6 +50,23 @@ const GRUPOS_ADMIN: GrupoBarraLateral[] = [
       { rotulo: "Procedimentos", caminho: "/admin/procedimentos" },
       { rotulo: "Tutoriais", caminho: "/admin/tutoriais" },
       { rotulo: "Templates", caminho: "/admin/templates" },
+    ],
+  },
+  {
+    // Mesma ordem e nomes de TABELAS_OPCOES (src/lib/tabelasOpcoes.ts), que não pode ser importado
+    // aqui porque acessa o banco e este componente roda no navegador.
+    titulo: "Opções",
+    icone: <IconeOpcoes />,
+    itens: [
+      { rotulo: "Tipos de elemento", caminho: "/admin/opcoes/tipos-elemento" },
+      { rotulo: "Categorias de elemento", caminho: "/admin/opcoes/categorias-elemento" },
+      { rotulo: "Softwares", caminho: "/admin/opcoes/softwares" },
+      { rotulo: "Categorias de tutorial", caminho: "/admin/opcoes/categorias-tutorial" },
+      { rotulo: "Contratos", caminho: "/admin/opcoes/contratos" },
+      { rotulo: "Atividades", caminho: "/admin/opcoes/atividades" },
+      { rotulo: "Tipos de arquivo", caminho: "/admin/opcoes/tipos-arquivo" },
+      { rotulo: "Categorias de equipamento", caminho: "/admin/opcoes/categorias-equipamento" },
+      { rotulo: "Equipamentos", caminho: "/admin/opcoes/equipamentos" },
     ],
   },
 ];

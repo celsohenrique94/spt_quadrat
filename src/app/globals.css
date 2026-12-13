@@ -22,6 +22,8 @@
   --color-linha-forte: #d4d4d4;
   --color-sutil: #f8fafc;
   --color-sutil-forte: #f1f5f9;
+  --color-erro: #b91c1c;
+  --color-sucesso: #15803d;
 }
 
 /* Modo escuro (paleta "Cinza suave"): troca os valores dos tokens, as classes continuam as mesmas. */
@@ -41,6 +43,8 @@
   --color-linha-forte: #474747;
   --color-sutil: #2c2c2c;
   --color-sutil-forte: #333333;
+  --color-erro: #f87171;
+  --color-sucesso: #4ade80;
 }
 
 @layer base {

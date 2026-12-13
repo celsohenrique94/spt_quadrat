@@ -1,0 +1,120 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Prisma } from "@/generated/prisma/client";
+import { salvarOpcao, type EstadoFormularioOpcao } from "@/app/admin/opcoes/acoes";
+import { MENSAGENS } from "@/lib/validacoes";
+
+const { prismaSimulado, refreshSimulado } = vi.hoisted(() => {
+  const criarModelo = () => ({ create: vi.fn(), update: vi.fn(), findMany: vi.fn() });
+  return {
+    prismaSimulado: { contrato: criarModelo(), equipamento: criarModelo() },
+    refreshSimulado: vi.fn(),
+  };
+});
+
+vi.mock("@/lib/prisma", () => ({ prisma: prismaSimulado }));
+vi.mock("next/cache", () => ({ refresh: refreshSimulado }));
+
+const ESTADO_INICIAL: EstadoFormularioOpcao = { situacao: "inicial", erros: {}, valores: {} };
+
+function formulario(campos: Record<string, string>) {
+  const dados = new FormData();
+  for (const [campo, valor] of Object.entries(campos)) dados.append(campo, valor);
+  return dados;
+}
+
+function erroDoBanco(codigo: string) {
+  return new Prisma.PrismaClientKnownRequestError("recusado pelo banco", { code: codigo, clientVersion: "7.10.1" });
+}
+
+describe("salvarOpcao", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("registra com o nome tratado e o slug, limpa o formulário e atualiza a tela", async () => {
+    const estado = await salvarOpcao("contratos", "registrar", ESTADO_INICIAL, formulario({ nome: " ippuc " }));
+
+    expect(prismaSimulado.contrato.create).toHaveBeenCalledWith({ data: { nome: "IPPUC", slug: "ippuc" } });
+    expect(estado).toEqual({ situacao: "sucesso", mensagem: "Registro concluído.", erros: {}, valores: {} });
+    expect(refreshSimulado).toHaveBeenCalledOnce();
+  });
+
+  it("não grava dado inválido e devolve o que foi digitado", async () => {
+    const estado = await salvarOpcao("contratos", "registrar", ESTADO_INICIAL, formulario({ nome: "   " }));
+
+    expect(prismaSimulado.contrato.create).not.toHaveBeenCalled();
+    expect(estado).toEqual({ situacao: "erro", erros: { nome: MENSAGENS.preencha }, valores: { nome: "   " } });
+    expect(refreshSimulado).not.toHaveBeenCalled();
+  });
+
+  it("transforma o nome repetido recusado pelo banco em aviso", async () => {
+    prismaSimulado.contrato.create.mockRejectedValueOnce(erroDoBanco("P2002"));
+
+    const estado = await salvarOpcao("contratos", "registrar", ESTADO_INICIAL, formulario({ nome: "ippuc" }));
+
+    expect(estado.erros).toEqual({ nome: 'Já existe "IPPUC".' });
+  });
+
+  it("no Editar, exige a opção escolhida e mostra todos os erros de uma vez", async () => {
+    const estado = await salvarOpcao("contratos", "editar", ESTADO_INICIAL, formulario({ id: "", nome: "" }));
+
+    expect(estado.erros).toEqual({ id: MENSAGENS.selecione, nome: MENSAGENS.preencha });
+    expect(prismaSimulado.contrato.update).not.toHaveBeenCalled();
+  });
+
+  it("edita a opção escolhida e mantém os valores na tela", async () => {
+    const estado = await salvarOpcao("contratos", "editar", ESTADO_INICIAL, formulario({ id: "7", nome: "pmc" }));
+
+    expect(prismaSimulado.contrato.update).toHaveBeenCalledWith({ where: { id: 7 }, data: { nome: "PMC", slug: "pmc" } });
+    expect(estado).toEqual({
+      situacao: "sucesso",
+      mensagem: "Edição concluída.",
+      erros: {},
+      valores: { id: "7", nome: "pmc" },
+    });
+  });
+
+  it("grava a ligação com a tabela pai", async () => {
+    await salvarOpcao(
+      "equipamentos",
+      "registrar",
+      ESTADO_INICIAL,
+      formulario({ categoriaEquipamentoId: "2", nome: "i93" }),
+    );
+
+    expect(prismaSimulado.equipamento.create).toHaveBeenCalledWith({
+      data: { categoriaEquipamentoId: 2, nome: "i93", slug: "i93" },
+    });
+  });
+
+  it("avisa quando a opção escolhida deixou de existir antes de salvar", async () => {
+    prismaSimulado.equipamento.create.mockRejectedValueOnce(erroDoBanco("P2003"));
+    const semPai = await salvarOpcao(
+      "equipamentos",
+      "registrar",
+      ESTADO_INICIAL,
+      formulario({ categoriaEquipamentoId: "2", nome: "i93" }),
+    );
+    expect(semPai.erros).toEqual({ categoriaEquipamentoId: MENSAGENS.selecione });
+
+    prismaSimulado.contrato.update.mockRejectedValueOnce(erroDoBanco("P2025"));
+    const semRegistro = await salvarOpcao("contratos", "editar", ESTADO_INICIAL, formulario({ id: "7", nome: "pmc" }));
+    expect(semRegistro.erros).toEqual({ id: MENSAGENS.selecione });
+  });
+
+  it("não esconde erros inesperados do banco", async () => {
+    prismaSimulado.contrato.create.mockRejectedValueOnce(new Error("conexão perdida"));
+
+    await expect(
+      salvarOpcao("contratos", "registrar", ESTADO_INICIAL, formulario({ nome: "ippuc" })),
+    ).rejects.toThrow("conexão perdida");
+  });
+
+  it("recusa tabela que não existe, inclusive nomes herdados de objeto", async () => {
+    for (const chave of ["usuarios", "constructor", "toString"]) {
+      await expect(salvarOpcao(chave, "registrar", ESTADO_INICIAL, formulario({ nome: "x" }))).rejects.toThrow(
+        "Tabela de opções desconhecida",
+      );
+    }
+  });
+});
