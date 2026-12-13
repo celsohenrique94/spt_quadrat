@@ -1,10 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { EstadoFormularioOpcao } from "@/app/admin/opcoes/acoes";
 import { FormularioOpcao } from "@/components/FormularioOpcao";
+import type { EstadoFormulario } from "@/lib/estadoFormulario";
 
-type Acao = (estado: EstadoFormularioOpcao, formulario: FormData) => Promise<EstadoFormularioOpcao>;
+type Acao = (estado: EstadoFormulario, formulario: FormData) => Promise<EstadoFormulario>;
 
 function camposEnviados(acao: ReturnType<typeof vi.fn<Acao>>, chamada = 0) {
   return Object.fromEntries(acao.mock.calls[chamada][1].entries());

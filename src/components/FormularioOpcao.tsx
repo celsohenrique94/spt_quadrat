@@ -2,13 +2,13 @@
 
 import { useActionState, useState } from "react";
 import { CampoSelecao, CampoTexto, type OpcaoSelecao } from "@/components/CampoFormulario";
-import type {
-  EstadoFormularioOpcao,
-  ModoFormularioOpcao,
-} from "@/app/admin/opcoes/acoes";
+import { RodapeFormulario } from "@/components/RodapeFormulario";
+import {
+  ESTADO_INICIAL_FORMULARIO,
+  type EstadoFormulario,
+  type ModoFormulario,
+} from "@/lib/estadoFormulario";
 import type { OpcaoCadastrada } from "@/lib/tabelasOpcoes";
-
-const ESTADO_INICIAL: EstadoFormularioOpcao = { situacao: "inicial", erros: {}, valores: {} };
 
 interface PaiFormulario {
   campo: string;
@@ -17,8 +17,8 @@ interface PaiFormulario {
 }
 
 interface PropriedadesFormularioOpcao {
-  acao: (estado: EstadoFormularioOpcao, formulario: FormData) => Promise<EstadoFormularioOpcao>;
-  modo: ModoFormularioOpcao;
+  acao: (estado: EstadoFormulario, formulario: FormData) => Promise<EstadoFormulario>;
+  modo: ModoFormulario;
   exemplo: string;
   pai?: PaiFormulario;
   // Só no Editar: as opções que podem ser escolhidas para edição.
@@ -36,7 +36,7 @@ export function FormularioOpcao({
   pai,
   opcoesCadastradas = [],
 }: PropriedadesFormularioOpcao) {
-  const [estado, enviar, enviando] = useActionState(acao, ESTADO_INICIAL);
+  const [estado, enviar, enviando] = useActionState(acao, ESTADO_INICIAL_FORMULARIO);
   const [idSelecionado, definirIdSelecionado] = useState("");
 
   const opcaoEmEdicao = opcoesCadastradas.find((opcao) => String(opcao.id) === idSelecionado);
@@ -95,18 +95,7 @@ export function FormularioOpcao({
             />
           </div>
 
-          <div className="flex flex-col items-start pt-4 gap-2 border-t border-linha">
-            <button
-              type="submit"
-              disabled={enviando}
-              className="inline-flex items-center justify-center min-h-10 px-4 py-2 text-sm font-semibold text-sobre-marca bg-marca border border-marca rounded-md cursor-pointer transition-colors hover:bg-marca-forte disabled:opacity-60 disabled:cursor-wait"
-            >
-              {enviando ? "Salvando…" : "Salvar"}
-            </button>
-            <p aria-live="polite" className="text-sm font-semibold text-sucesso">
-              {estado.situacao === "sucesso" && estado.mensagem}
-            </p>
-          </div>
+          <RodapeFormulario estado={estado} enviando={enviando} />
         </form>
       )}
     </div>

@@ -1,43 +1,24 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { Prisma } from "@/generated/prisma/client";
+import { CODIGOS_PRISMA, codigoErroPrisma } from "@/lib/errosBanco";
+import { MENSAGENS_SUCESSO, type EstadoFormulario, type ModoFormulario } from "@/lib/estadoFormulario";
 import { buscarTabelaOpcao } from "@/lib/tabelasOpcoes";
 import { MENSAGENS, opcaoSelecionada } from "@/lib/validacoes";
-
-export type ModoFormularioOpcao = "registrar" | "editar";
-
-export interface EstadoFormularioOpcao {
-  situacao: "inicial" | "erro" | "sucesso";
-  mensagem?: string;
-  erros: Record<string, string>;
-  // O que foi digitado volta para a tela quando há erro, para não ter que digitar de novo.
-  valores: Record<string, string>;
-}
-
-const CODIGOS_PRISMA = {
-  valorRepetido: "P2002",
-  ligacaoInexistente: "P2003",
-  registroInexistente: "P2025",
-};
-
-function codigoErroPrisma(erro: unknown) {
-  return erro instanceof Prisma.PrismaClientKnownRequestError ? erro.code : undefined;
-}
 
 // TODO(Clerk): conferir aqui se quem chamou é o admin. Até lá, o site não pode ir para a internet.
 export async function salvarOpcao(
   chaveTabela: string,
-  modo: ModoFormularioOpcao,
-  _estadoAnterior: EstadoFormularioOpcao,
+  modo: ModoFormulario,
+  _estadoAnterior: EstadoFormulario,
   formulario: FormData,
-): Promise<EstadoFormularioOpcao> {
+): Promise<EstadoFormulario> {
   const tabela = buscarTabelaOpcao(chaveTabela);
   if (!tabela) throw new Error(`Tabela de opções desconhecida: ${chaveTabela}`);
 
   const campos = ["nome", ...(tabela.pai ? [tabela.pai.campo] : []), ...(modo === "editar" ? ["id"] : [])];
   const valores = Object.fromEntries(campos.map((campo) => [campo, String(formulario.get(campo) ?? "")]));
-  const falhar = (erros: Record<string, string>): EstadoFormularioOpcao => ({ situacao: "erro", erros, valores });
+  const falhar = (erros: Record<string, string>): EstadoFormulario => ({ situacao: "erro", erros, valores });
 
   const idEscolhido = modo === "editar" ? opcaoSelecionada.safeParse(valores.id) : undefined;
   const validacao = tabela.validar(valores);
@@ -65,7 +46,10 @@ export async function salvarOpcao(
 
   // Atualiza as listas da tela (o select do Editar passa a mostrar o nome novo).
   refresh();
-  return modo === "registrar"
-    ? { situacao: "sucesso", mensagem: "Registro concluído.", erros: {}, valores: {} }
-    : { situacao: "sucesso", mensagem: "Edição concluída.", erros: {}, valores };
+  return {
+    situacao: "sucesso",
+    mensagem: MENSAGENS_SUCESSO[modo],
+    erros: {},
+    valores: modo === "registrar" ? {} : valores,
+  };
 }

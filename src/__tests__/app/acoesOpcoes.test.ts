@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "@/generated/prisma/client";
-import { salvarOpcao, type EstadoFormularioOpcao } from "@/app/admin/opcoes/acoes";
+import { salvarOpcao } from "@/app/admin/opcoes/acoes";
+import { ESTADO_INICIAL_FORMULARIO as ESTADO_INICIAL } from "@/lib/estadoFormulario";
 import { MENSAGENS } from "@/lib/validacoes";
 
 const { prismaSimulado, refreshSimulado } = vi.hoisted(() => {
@@ -14,7 +15,6 @@ const { prismaSimulado, refreshSimulado } = vi.hoisted(() => {
 vi.mock("@/lib/prisma", () => ({ prisma: prismaSimulado }));
 vi.mock("next/cache", () => ({ refresh: refreshSimulado }));
 
-const ESTADO_INICIAL: EstadoFormularioOpcao = { situacao: "inicial", erros: {}, valores: {} };
 
 function formulario(campos: Record<string, string>) {
   const dados = new FormData();
