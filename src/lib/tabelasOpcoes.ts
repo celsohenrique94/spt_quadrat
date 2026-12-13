@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { LISTA_TABELAS_OPCOES, type ChaveTabelaOpcao } from "@/lib/listaTabelasOpcoes";
+import { ordemAlfabetica } from "@/lib/ordemAlfabetica";
 import { prisma } from "@/lib/prisma";
 import {
   errosPorCampo,
@@ -39,10 +40,6 @@ export interface TabelaOpcao {
   listar: () => Promise<OpcaoCadastrada[]>;
   validar: (entrada: unknown) => ResultadoValidacao;
 }
-
-// Ordem alfabética do português ("Água" junto do "A", maiúsculas e minúsculas juntas),
-// que não depende da configuração de ordenação do banco.
-const ordemAlfabetica = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true });
 
 function ordenarPorNome(opcoes: OpcaoCadastrada[]) {
   return opcoes.toSorted((primeira, segunda) => ordemAlfabetica.compare(primeira.nome, segunda.nome));
@@ -184,4 +181,9 @@ export function buscarTabelaOpcao(chave: string): TabelaOpcao | undefined {
 // Gera as 9 páginas de cada tipo no build (/admin/opcoes/contratos, /admin/opcoes/softwares/registrar...).
 export function gerarParametrosTabelasOpcoes() {
   return LISTA_TABELAS_OPCOES.map(({ chave }) => ({ tabela: chave }));
+}
+
+// Opções de uma tabela, em ordem alfabética, para os selects dos cadastros (ex.: contratos no Template).
+export function listarOpcoes(chave: ChaveTabelaOpcao) {
+  return DEFINICOES_TABELAS_OPCOES[chave].listar();
 }

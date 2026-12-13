@@ -87,21 +87,32 @@ export function CampoTexto({
   );
 }
 
-interface PropriedadesCampoAreaTexto extends PropriedadesBaseCampo {
+interface PropriedadesCampoAreaTexto extends PropriedadesBaseCampo, PropriedadesGravacao {
   exemplo?: string;
+  valorInicial?: string;
 }
 
-export function CampoAreaTexto({ exemplo, ...propriedades }: PropriedadesCampoAreaTexto) {
+export function CampoAreaTexto({
+  exemplo,
+  nome,
+  erro,
+  valorInicial,
+  ...propriedades
+}: PropriedadesCampoAreaTexto) {
   return (
     <div className={classesContainer(propriedades.ocupaLinhaInteira)}>
       <RotuloCampo {...propriedades} />
       <textarea
         id={propriedades.id}
+        name={nome}
         rows={3}
         placeholder={exemplo}
+        defaultValue={valorInicial}
         required={!propriedades.opcional}
-        className={CLASSES_ENTRADA}
+        className={`${CLASSES_ENTRADA} ${erro ? CLASSES_COM_ERRO : ""}`}
+        {...propriedadesAcessibilidadeErro(propriedades.id, erro)}
       />
+      <MensagemErro id={propriedades.id} erro={erro} />
     </div>
   );
 }
