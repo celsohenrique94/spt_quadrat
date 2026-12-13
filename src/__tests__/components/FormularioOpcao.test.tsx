@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { FormularioOpcao } from "@/components/FormularioOpcao";
 import type { EstadoFormulario } from "@/lib/estadoFormulario";
+import { salvarEAguardarResposta } from "@/__tests__/auxiliaresFormulario";
 
 type Acao = (estado: EstadoFormulario, formulario: FormData) => Promise<EstadoFormulario>;
 
@@ -26,7 +27,7 @@ describe("FormularioOpcao — Registrar", () => {
     render(<FormularioOpcao acao={acao} modo="registrar" exemplo="Ex.: IPPUC" />);
 
     await usuario.type(screen.getByLabelText("Nome"), "ippuc");
-    await usuario.click(screen.getByRole("button", { name: "Salvar" }));
+    await salvarEAguardarResposta(usuario, acao);
 
     const mensagem = await screen.findByText('Já existe "IPPUC".');
     expect(mensagem).toHaveClass("text-erro");
@@ -46,7 +47,7 @@ describe("FormularioOpcao — Registrar", () => {
     render(<FormularioOpcao acao={acao} modo="registrar" exemplo="Ex.: IPPUC" />);
 
     await usuario.type(screen.getByLabelText("Nome"), "ippuc");
-    await usuario.click(screen.getByRole("button", { name: "Salvar" }));
+    await salvarEAguardarResposta(usuario, acao);
 
     expect(await screen.findByText("Registro concluído.")).toHaveClass("text-sucesso");
     expect(screen.getByLabelText("Nome")).toHaveValue("");
@@ -70,7 +71,7 @@ describe("FormularioOpcao — Registrar", () => {
     );
 
     await usuario.selectOptions(screen.getByLabelText("Categoria de equipamento"), "GNSS");
-    await usuario.click(screen.getByRole("button", { name: "Salvar" }));
+    await salvarEAguardarResposta(usuario, acao);
 
     await screen.findByText("Preencha este campo.");
     expect(camposEnviados(acao)).toEqual({ categoriaEquipamentoId: "4", nome: "" });
@@ -104,7 +105,7 @@ describe("FormularioOpcao — Editar", () => {
     await usuario.selectOptions(screen.getByLabelText("Opção cadastrada"), "PMC");
     await usuario.clear(screen.getByLabelText("Nome"));
     await usuario.type(screen.getByLabelText("Nome"), "ippuc");
-    await usuario.click(screen.getByRole("button", { name: "Salvar" }));
+    await salvarEAguardarResposta(usuario, acao);
 
     await screen.findByText('Já existe "IPPUC".');
     expect(camposEnviados(acao)).toEqual({ id: "2", nome: "ippuc" });
@@ -126,7 +127,7 @@ describe("FormularioOpcao — Editar", () => {
     render(<FormularioOpcao acao={acao} modo="editar" exemplo="Ex.: IPPUC" opcoesCadastradas={CONTRATOS} />);
 
     await usuario.selectOptions(screen.getByLabelText("Opção cadastrada"), "PMC");
-    await usuario.click(screen.getByRole("button", { name: "Salvar" }));
+    await salvarEAguardarResposta(usuario, acao);
 
     expect(await screen.findByText("Edição concluída.")).toHaveClass("text-sucesso");
     expect(screen.getByLabelText("Opção cadastrada")).toHaveValue("2");

@@ -1,9 +1,10 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { FormularioTutorial } from "@/components/FormularioTutorial";
 import type { EstadoFormulario } from "@/lib/estadoFormulario";
 import type { TutorialCadastrado } from "@/lib/tutoriais";
+import { salvarEAguardarResposta } from "@/__tests__/auxiliaresFormulario";
 
 type Acao = (estado: EstadoFormulario, formulario: FormData) => Promise<EstadoFormulario>;
 
@@ -108,7 +109,7 @@ describe("FormularioTutorial — passo a passo", () => {
     await usuario.click(screen.getByRole("button", { name: "Remover passo 2" }));
     expect(passoAPasso().getByLabelText("Passo 2")).toHaveValue("terceiro");
 
-    await usuario.click(screen.getByRole("button", { name: "Salvar" }));
+    await salvarEAguardarResposta(usuario, acao);
     const enviado = acao.mock.calls[0][1];
     const descricoes = [...enviado.entries()].filter(([campo]) => /^passos\.\d+\.descricao$/.test(campo));
     expect(descricoes.map(([, valor]) => valor)).toEqual(["primeiro", "terceiro"]);
@@ -116,27 +117,27 @@ describe("FormularioTutorial — passo a passo", () => {
 
   it("deixa remover todos os passos e mostra o aviso do servidor", async () => {
     const usuario = userEvent.setup();
-    renderizarRegistrar(acaoComErro({ passos: "Adicione pelo menos um passo." }));
+    const acao = acaoComErro({ passos: "Adicione pelo menos um passo." });
+    renderizarRegistrar(acao);
 
     await usuario.click(screen.getByRole("button", { name: "Remover passo 1" }));
     expect(passoAPasso().queryByLabelText("Passo 1")).not.toBeInTheDocument();
 
-    await usuario.click(screen.getByRole("button", { name: "Salvar" }));
+    await salvarEAguardarResposta(usuario, acao);
     expect(await passoAPasso().findByText("Adicione pelo menos um passo.")).toHaveClass("text-erro");
   });
 
   it("mantém o erro no passo certo quando outro passo é removido depois do aviso", async () => {
     const usuario = userEvent.setup();
-    renderizarRegistrar(
-      acaoComErro({ "passos.1.linkFoto": "Informe um link válido, começando com https://." }),
-    );
+    const acao = acaoComErro({ "passos.1.linkFoto": "Informe um link válido, começando com https://." });
+    renderizarRegistrar(acao);
 
     await usuario.click(screen.getByRole("button", { name: "+ Adicionar passo" }));
     await usuario.type(passoAPasso().getByLabelText("Passo 1"), "primeiro");
     await usuario.type(passoAPasso().getByLabelText("Passo 2"), "segundo");
     const fotosAntes = passoAPasso().getAllByLabelText(/Link da foto/);
     await usuario.type(fotosAntes[1], "foto.png");
-    await usuario.click(screen.getByRole("button", { name: "Salvar" }));
+    await salvarEAguardarResposta(usuario, acao);
 
     expect(await screen.findByText("Informe um link válido, começando com https://.")).toBeInTheDocument();
 
@@ -148,18 +149,19 @@ describe("FormularioTutorial — passo a passo", () => {
 
   it("em dois erros seguidos, os passos voltam com o que foi digitado por último", async () => {
     const usuario = userEvent.setup();
-    renderizarRegistrar(acaoComErro({ titulo: "Preencha este campo." }));
+    const acao = acaoComErro({ titulo: "Preencha este campo." });
+    renderizarRegistrar(acao);
 
     await usuario.type(passoAPasso().getByLabelText("Passo 1"), "versão 1");
-    await usuario.click(screen.getByRole("button", { name: "Salvar" }));
+    await salvarEAguardarResposta(usuario, acao);
     expect(await screen.findByText("Preencha este campo.")).toBeInTheDocument();
     expect(passoAPasso().getByLabelText("Passo 1")).toHaveValue("versão 1");
 
     await usuario.clear(passoAPasso().getByLabelText("Passo 1"));
     await usuario.type(passoAPasso().getByLabelText("Passo 1"), "versão 2");
-    await usuario.click(screen.getByRole("button", { name: "Salvar" }));
+    await salvarEAguardarResposta(usuario, acao);
 
-    await vi.waitFor(() => expect(passoAPasso().getByLabelText("Passo 1")).toHaveValue("versão 2"));
+    await waitFor(() => expect(passoAPasso().getByLabelText("Passo 1")).toHaveValue("versão 2"));
   });
 });
 

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { FormularioTemplate } from "@/components/FormularioTemplate";
 import type { EstadoFormulario } from "@/lib/estadoFormulario";
 import type { TemplateCadastrado } from "@/lib/templatesMateriais";
+import { salvarEAguardarResposta } from "@/__tests__/auxiliaresFormulario";
 
 type Acao = (estado: EstadoFormulario, formulario: FormData) => Promise<EstadoFormulario>;
 
@@ -78,7 +79,7 @@ describe("FormularioTemplate", () => {
     await usuario.selectOptions(screen.getByLabelText("Contrato"), "PMC");
     await usuario.type(screen.getByLabelText(/Link de download/), "drive.google.com");
     await usuario.type(screen.getByLabelText("Descrição"), "Linha 1\nLinha 2");
-    await usuario.click(screen.getByRole("button", { name: "Salvar" }));
+    await salvarEAguardarResposta(usuario, acao);
 
     expect(await screen.findByText("Informe um link válido, começando com https://.")).toHaveClass("text-erro");
     expect(screen.getByLabelText(/Link de download/)).toHaveAttribute("aria-invalid", "true");
@@ -99,7 +100,7 @@ describe("FormularioTemplate", () => {
 
     await usuario.type(screen.getByLabelText("Título"), "Template Novo");
     await usuario.selectOptions(screen.getByLabelText("Contrato"), "PMC");
-    await usuario.click(screen.getByRole("button", { name: "Salvar" }));
+    await salvarEAguardarResposta(usuario, acao);
 
     expect(await screen.findByText("Registro concluído.")).toHaveClass("text-sucesso");
     expect(screen.getByLabelText("Título")).toHaveValue("");

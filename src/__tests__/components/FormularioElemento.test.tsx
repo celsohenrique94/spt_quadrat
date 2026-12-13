@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { FormularioElemento } from "@/components/FormularioElemento";
 import type { ElementoCadastrado } from "@/lib/elementosCampo";
 import type { EstadoFormulario } from "@/lib/estadoFormulario";
+import { salvarEAguardarResposta } from "@/__tests__/auxiliaresFormulario";
 
 type Acao = (estado: EstadoFormulario, formulario: FormData) => Promise<EstadoFormulario>;
 
@@ -108,7 +109,7 @@ describe("FormularioElemento — busca do Editar", () => {
     await usuario.click(screen.getByRole("button", { name: /Meio Fio Inferior/ }));
     await usuario.clear(parteDesenho().getByLabelText(/Link do símbolo técnico/));
     await usuario.type(parteDesenho().getByLabelText(/Link do símbolo técnico/), "simbolo.png");
-    await usuario.click(screen.getByRole("button", { name: "Salvar" }));
+    await salvarEAguardarResposta(usuario, acao);
 
     const enviado = acao.mock.calls[0][1];
     expect(enviado.get("id")).toBe("1");
