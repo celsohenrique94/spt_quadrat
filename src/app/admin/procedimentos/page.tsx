@@ -1,6 +1,7 @@
 import { CabecalhoPagina } from "@/components/CabecalhoPagina";
 import { CampoAreaTexto, CampoSelecao, CampoTexto } from "@/components/CampoFormulario";
 import { EditorPassos } from "@/components/EditorPassos";
+import { passoEmBranco } from "@/lib/passosFormulario";
 
 // O procedimento pertence a um equipamento, e o equipamento a uma categoria (ex.: GNSS → i93).
 // As opções de categoria e equipamento virão das tabelas de opções do banco.
@@ -42,7 +43,7 @@ export default function AdminProcedimentosPage() {
           />
         </div>
 
-        <EditorPassos idPrefixo="admin-procedimento" />
+        <EditorPassos idPrefixo="admin-procedimento" passosIniciais={[passoEmBranco("0")]} erros={{}} />
 
         <CampoAreaTexto id="admin-procedimento-observacao" rotulo="Observação" opcional />
 

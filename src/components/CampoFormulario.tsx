@@ -4,10 +4,7 @@ const CLASSES_ENTRADA =
   "w-full px-3 py-2.5 text-base text-tinta bg-superficie border border-linha-forte rounded-md placeholder:text-suave focus:border-marca focus:outline-2 focus:-outline-offset-1 focus:outline-marca";
 
 const CLASSES_SELECAO =
-  "w-full h-11 px-3 text-base text-tinta bg-superficie border border-linha-forte rounded-md focus:border-marca focus:outline-2 focus:-outline-offset-1 focus:outline-marca";
-
-const CLASSES_ARQUIVO =
-  "w-full px-3 py-2 text-sm text-texto bg-superficie border border-linha-forte rounded-md file:mr-3 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-tinta file:bg-sutil-forte file:border-0 file:rounded focus:border-marca focus:outline-2 focus:-outline-offset-1 focus:outline-marca";
+  "w-full h-11 px-3 text-base text-tinta bg-superficie border border-linha-forte rounded-md focus:border-marca focus:outline-2 focus:-outline-offset-1 focus:outline-marca disabled:opacity-60 disabled:cursor-not-allowed";
 
 // O "!" garante que a cor de erro vença a cor normal, que também está na lista de classes.
 const CLASSES_COM_ERRO = "border-erro! focus:border-erro! focus:outline-erro!";
@@ -133,6 +130,7 @@ interface PropriedadesCampoSelecao extends PropriedadesBaseCampo, PropriedadesGr
   // Seleção controlada: quando a escolha muda outra parte da tela (ex.: o Editar preenche o formulário).
   valor?: string;
   aoMudar?: (valor: string) => void;
+  desativado?: boolean;
 }
 
 export function CampoSelecao({
@@ -142,6 +140,7 @@ export function CampoSelecao({
   valorInicial,
   valor,
   aoMudar,
+  desativado,
   ...propriedades
 }: PropriedadesCampoSelecao) {
   return (
@@ -153,6 +152,7 @@ export function CampoSelecao({
         defaultValue={valor === undefined ? valorInicial : undefined}
         value={valor}
         onChange={aoMudar && ((evento) => aoMudar(evento.target.value))}
+        disabled={desativado}
         required={!propriedades.opcional}
         className={`${CLASSES_SELECAO} ${erro ? CLASSES_COM_ERRO : ""}`}
         {...propriedadesAcessibilidadeErro(propriedades.id, erro)}
@@ -169,22 +169,6 @@ export function CampoSelecao({
         })}
       </select>
       <MensagemErro id={propriedades.id} erro={erro} />
-    </div>
-  );
-}
-
-// Imagens serão enviadas do admin direto para o Cloudinary.
-export function CampoImagem(propriedades: PropriedadesBaseCampo) {
-  return (
-    <div className={classesContainer(propriedades.ocupaLinhaInteira)}>
-      <RotuloCampo {...propriedades} />
-      <input
-        id={propriedades.id}
-        type="file"
-        accept="image/*"
-        required={!propriedades.opcional}
-        className={CLASSES_ARQUIVO}
-      />
     </div>
   );
 }

@@ -1,31 +1,95 @@
-import { CampoImagem, CampoTexto } from "@/components/CampoFormulario";
+"use client";
 
-const CLASSES_BOTAO_SECUNDARIO_DESATIVADO =
-  "inline-flex items-center justify-center min-h-10 px-4 py-2 text-sm font-semibold text-tinta whitespace-nowrap bg-superficie border border-linha-forte rounded-md opacity-60 cursor-not-allowed";
+import { useState } from "react";
+import { CampoTexto } from "@/components/CampoFormulario";
+import { nomeCampoPasso, passoEmBranco, type PassoFormulario } from "@/lib/passosFormulario";
 
-// Molde do passo a passo no admin: cada passo tem descrição (obrigatória), foto e vídeo.
-// Ainda mostra um passo fixo; adicionar e remover passos vem com a conexão ao banco.
-export function EditorPassos({ idPrefixo }: { idPrefixo: string }) {
-  const idPasso = `${idPrefixo}-passo-1`;
+const CLASSES_BOTAO_SECUNDARIO =
+  "inline-flex items-center justify-center min-h-10 px-4 py-2 text-sm font-semibold text-tinta whitespace-nowrap bg-superficie border border-linha-forte rounded-md cursor-pointer transition-colors hover:bg-sutil";
+
+interface PropriedadesEditorPassos {
+  idPrefixo: string;
+  passosIniciais: PassoFormulario[];
+  erros: Record<string, string>;
+}
+
+// Passo a passo do admin: cada passo tem descrição (obrigatória), foto e vídeo.
+// Só dá para adicionar e remover passos; a ordem não muda.
+export function EditorPassos({ idPrefixo, passosIniciais, erros }: PropriedadesEditorPassos) {
+  const [passos, definirPassos] = useState(passosIniciais);
+  // Sempre cresce: um passo novo nunca reaproveita a chave (nem os erros) de um passo removido.
+  const [proximaChave, definirProximaChave] = useState(
+    () => Math.max(-1, ...passosIniciais.map((passo) => Number(passo.chave))) + 1,
+  );
+
+  function adicionarPasso() {
+    definirPassos([...passos, passoEmBranco(String(proximaChave))]);
+    definirProximaChave(proximaChave + 1);
+  }
+
+  function removerPasso(chave: string) {
+    definirPassos(passos.filter((passo) => passo.chave !== chave));
+  }
 
   return (
     <fieldset className="flex flex-col gap-3">
       <legend className="mb-1 text-sm font-semibold text-tinta">Passo a passo</legend>
 
-      <div className="grid grid-cols-1 items-end p-4 gap-3 bg-sutil border border-linha rounded-md md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-        <div className="md:col-span-3">
-          <CampoTexto id={`${idPasso}-descricao`} rotulo="Passo 1" exemplo="Descreva o que fazer neste passo." />
-        </div>
-        <CampoImagem id={`${idPasso}-foto`} rotulo="Foto" opcional />
-        <CampoTexto id={`${idPasso}-video`} rotulo="Vídeo (YouTube)" tipo="url" exemplo="https://youtu.be/..." opcional />
-        <button type="button" disabled className={CLASSES_BOTAO_SECUNDARIO_DESATIVADO}>
-          Remover
-        </button>
-      </div>
+      {passos.map((passo, posicao) => {
+        const idPasso = `${idPrefixo}-passo-${passo.chave}`;
+        const numero = posicao + 1;
+        return (
+          <div
+            key={passo.chave}
+            className="grid grid-cols-1 items-end p-4 gap-3 bg-sutil border border-linha rounded-md md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+          >
+            <div className="md:col-span-3">
+              <CampoTexto
+                id={`${idPasso}-descricao`}
+                nome={nomeCampoPasso(passo.chave, "descricao")}
+                rotulo={`Passo ${numero}`}
+                exemplo="Descreva o que fazer neste passo."
+                valorInicial={passo.descricao}
+                erro={erros[nomeCampoPasso(passo.chave, "descricao")]}
+              />
+            </div>
+            <CampoTexto
+              id={`${idPasso}-link-foto`}
+              nome={nomeCampoPasso(passo.chave, "linkFoto")}
+              rotulo="Link da foto"
+              tipo="url"
+              exemplo="https://res.cloudinary.com/..."
+              opcional
+              valorInicial={passo.linkFoto}
+              erro={erros[nomeCampoPasso(passo.chave, "linkFoto")]}
+            />
+            <CampoTexto
+              id={`${idPasso}-link-video`}
+              nome={nomeCampoPasso(passo.chave, "linkVideo")}
+              rotulo="Vídeo (YouTube)"
+              tipo="url"
+              exemplo="https://youtu.be/..."
+              opcional
+              valorInicial={passo.linkVideo}
+              erro={erros[nomeCampoPasso(passo.chave, "linkVideo")]}
+            />
+            <button
+              type="button"
+              aria-label={`Remover passo ${numero}`}
+              onClick={() => removerPasso(passo.chave)}
+              className={CLASSES_BOTAO_SECUNDARIO}
+            >
+              Remover
+            </button>
+          </div>
+        );
+      })}
 
-      <button type="button" disabled className={`self-start ${CLASSES_BOTAO_SECUNDARIO_DESATIVADO}`}>
+      <button type="button" onClick={adicionarPasso} className={`self-start ${CLASSES_BOTAO_SECUNDARIO}`}>
         + Adicionar passo
       </button>
+
+      {erros.passos && <p className="text-sm text-erro">{erros.passos}</p>}
     </fieldset>
   );
 }

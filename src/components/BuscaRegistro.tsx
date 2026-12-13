@@ -9,6 +9,8 @@ export interface RegistroBuscavel {
   id: string;
   etiqueta?: string;
   nome: string;
+  // Também entra na busca, sem aparecer na lista (ex.: o rótulo do tutorial).
+  outrosTermos?: string;
 }
 
 interface PropriedadesBuscaRegistro {
@@ -35,7 +37,7 @@ export function BuscaRegistro({
 
   const termoNormalizado = normalizarTexto(termoBusca);
   const registrosFiltrados = registros.filter((registro) =>
-    normalizarTexto(`${registro.etiqueta ?? ""} ${registro.nome}`).includes(termoNormalizado),
+    normalizarTexto(`${registro.etiqueta ?? ""} ${registro.nome} ${registro.outrosTermos ?? ""}`).includes(termoNormalizado),
   );
 
   return (
