@@ -122,6 +122,11 @@ export interface OpcaoSelecao {
   rotulo: string;
 }
 
+// Converte registros do banco ({ id, nome }) nas opções de um select.
+export function paraOpcoesSelecao(registros: { id: number; nome: string }[]): OpcaoSelecao[] {
+  return registros.map((registro) => ({ valor: String(registro.id), rotulo: registro.nome }));
+}
+
 interface PropriedadesCampoSelecao extends PropriedadesBaseCampo, PropriedadesGravacao {
   opcoes: (string | OpcaoSelecao)[];
   valorInicial?: string;
