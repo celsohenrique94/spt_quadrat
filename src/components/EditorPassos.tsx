@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CampoTexto } from "@/components/CampoFormulario";
+import { CampoImagem } from "@/components/CampoImagem";
 import { nomeCampoPasso, passoEmBranco, type PassoFormulario } from "@/lib/passosFormulario";
 
 const CLASSES_BOTAO_PASSO =
@@ -45,7 +46,7 @@ export function EditorPassos({ idPrefixo, passosIniciais, erros }: PropriedadesE
         return (
           <div
             key={passo.chave}
-            className="grid grid-cols-1 items-end p-4 gap-3 bg-sutil border border-linha rounded-md md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+            className="grid grid-cols-1 items-start p-4 gap-3 bg-sutil border border-linha rounded-md md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
           >
             <div className="md:col-span-3">
               <CampoTexto
@@ -57,11 +58,10 @@ export function EditorPassos({ idPrefixo, passosIniciais, erros }: PropriedadesE
                 erro={erros[nomeCampoPasso(passo.chave, "descricao")]}
               />
             </div>
-            <CampoTexto
+            <CampoImagem
               id={`${idPasso}-link-foto`}
               nome={nomeCampoPasso(passo.chave, "linkFoto")}
               rotulo="Link da foto"
-              tipo="url"
               exemplo="https://res.cloudinary.com/..."
               opcional
               valorInicial={passo.linkFoto}
@@ -77,11 +77,12 @@ export function EditorPassos({ idPrefixo, passosIniciais, erros }: PropriedadesE
               valorInicial={passo.linkVideo}
               erro={erros[nomeCampoPasso(passo.chave, "linkVideo")]}
             />
+            {/* No computador, desce a altura do rótulo dos campos (20px + 6px) para ficar na linha deles. */}
             <button
               type="button"
               aria-label={`Remover passo ${numero}`}
               onClick={() => removerPasso(passo.chave)}
-              className={CLASSES_BOTAO_REMOVER}
+              className={`md:mt-6.5 ${CLASSES_BOTAO_REMOVER}`}
             >
               Remover
             </button>

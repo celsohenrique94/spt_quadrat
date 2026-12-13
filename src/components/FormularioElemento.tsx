@@ -8,6 +8,7 @@ import {
   CampoTexto,
   paraOpcoesSelecao,
 } from "@/components/CampoFormulario";
+import { CampoImagem } from "@/components/CampoImagem";
 import { RodapeFormulario } from "@/components/RodapeFormulario";
 import type { ElementoCadastrado, OpcoesElemento } from "@/lib/elementosCampo";
 import {
@@ -39,6 +40,16 @@ export function FormularioElemento({
 }: PropriedadesFormularioElemento) {
   const [estado, enviar, enviando] = useActionState(acao, ESTADO_INICIAL_FORMULARIO);
   const [idSelecionado, definirIdSelecionado] = useState("");
+
+  // O React limpa o formulário a cada resposta do servidor, mas o campo de imagem guarda o link na
+  // própria memória. Contar as respostas e recriar os campos a cada uma faz o link voltar com o valor
+  // certo (ex.: em dois registros seguidos, o segundo começa sem a imagem do primeiro).
+  const [ultimaResposta, definirUltimaResposta] = useState(estado);
+  const [numeroResposta, definirNumeroResposta] = useState(0);
+  if (estado !== ultimaResposta) {
+    definirUltimaResposta(estado);
+    definirNumeroResposta(numeroResposta + 1);
+  }
 
   const elementoEmEdicao = elementosCadastrados.find((elemento) => String(elemento.id) === idSelecionado);
   const exibirCampos = modo === "registrar" || elementoEmEdicao !== undefined;
@@ -80,8 +91,8 @@ export function FormularioElemento({
         <form action={enviar} noValidate className="flex flex-col gap-6">
           {modo === "editar" && <input type="hidden" name="id" value={idSelecionado} />}
 
-          {/* A chave recria os campos ao trocar de elemento ou depois de salvar, para mostrar os valores certos. */}
-          <div key={`${idSelecionado}-${estado.situacao}`} className="flex flex-col gap-6">
+          {/* A chave recria os campos ao trocar de elemento e a cada resposta, para mostrar os valores certos. */}
+          <div key={`${idSelecionado}-${numeroResposta}`} className="flex flex-col gap-6">
             <fieldset>
               <legend className="mb-4 text-base font-semibold text-tinta">Campo</legend>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -127,11 +138,10 @@ export function FormularioElemento({
                   erro={erros.descricao}
                   ocupaLinhaInteira
                 />
-                <CampoTexto
+                <CampoImagem
                   id="elemento-link-foto"
                   nome="linkFoto"
                   rotulo="Link da foto"
-                  tipo="url"
                   exemplo="https://res.cloudinary.com/..."
                   opcional
                   valorInicial={valorInicialCampo("linkFoto")}
@@ -172,11 +182,10 @@ export function FormularioElemento({
                   erro={erros["desenho.descricao"]}
                   ocupaLinhaInteira
                 />
-                <CampoTexto
+                <CampoImagem
                   id="desenho-link-simbolo"
                   nome="desenho.linkSimbolo"
                   rotulo="Link do símbolo técnico"
-                  tipo="url"
                   exemplo="https://res.cloudinary.com/..."
                   opcional
                   valorInicial={valorInicialDesenho("linkSimbolo")}

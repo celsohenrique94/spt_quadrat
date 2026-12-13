@@ -126,3 +126,23 @@ describe("FormularioElemento — busca do Editar", () => {
     expect(parteDesenho().getByLabelText(/Link do símbolo técnico/)).toHaveValue("");
   });
 });
+
+describe("FormularioElemento — Registrar", () => {
+  it("em dois registros seguidos, o segundo começa sem a imagem do primeiro", async () => {
+    const usuario = userEvent.setup();
+    const acao = vi.fn<Acao>(async () => ({
+      situacao: "sucesso",
+      mensagem: "Registro concluído.",
+      erros: {},
+      valores: {},
+    }));
+    render(<FormularioElemento acao={acao} modo="registrar" opcoes={OPCOES} />);
+
+    for (const link of ["https://res.cloudinary.com/demo/um.png", "https://res.cloudinary.com/demo/dois.png"]) {
+      await usuario.type(screen.getByLabelText(/Link da foto/), link);
+      await salvarEAguardarResposta(usuario, acao);
+      expect(screen.getByLabelText(/Link da foto/)).toHaveValue("");
+    }
+    expect(acao.mock.calls[1][1].get("linkFoto")).toBe("https://res.cloudinary.com/demo/dois.png");
+  });
+});

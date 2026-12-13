@@ -56,6 +56,9 @@ interface PropriedadesCampoTexto extends PropriedadesBaseCampo, PropriedadesGrav
   tipo?: "text" | "url";
   exemplo?: string;
   valorInicial?: string;
+  // Texto controlado: quando outra parte da tela também muda o valor (ex.: o envio de imagem).
+  valor?: string;
+  aoMudar?: (valor: string) => void;
 }
 
 export function CampoTexto({
@@ -64,6 +67,8 @@ export function CampoTexto({
   nome,
   erro,
   valorInicial,
+  valor,
+  aoMudar,
   ...propriedades
 }: PropriedadesCampoTexto) {
   return (
@@ -74,7 +79,9 @@ export function CampoTexto({
         name={nome}
         type={tipo}
         placeholder={exemplo}
-        defaultValue={valorInicial}
+        defaultValue={valor === undefined ? valorInicial : undefined}
+        value={valor}
+        onChange={aoMudar && ((evento) => aoMudar(evento.target.value))}
         required={!propriedades.opcional}
         className={`${CLASSES_ENTRADA} ${erro ? CLASSES_COM_ERRO : ""}`}
         {...propriedadesAcessibilidadeErro(propriedades.id, erro)}
