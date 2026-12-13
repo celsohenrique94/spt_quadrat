@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { CampoSelecao, CampoTexto, type OpcaoSelecao } from "@/components/CampoFormulario";
+import { CampoSelecao, CampoTexto, paraOpcoesSelecao } from "@/components/CampoFormulario";
 import { RodapeFormulario } from "@/components/RodapeFormulario";
 import {
   ESTADO_INICIAL_FORMULARIO,
@@ -23,10 +23,6 @@ interface PropriedadesFormularioOpcao {
   pai?: PaiFormulario;
   // Só no Editar: as opções que podem ser escolhidas para edição.
   opcoesCadastradas?: OpcaoCadastrada[];
-}
-
-function paraOpcoesSelecao(opcoes: OpcaoCadastrada[]): OpcaoSelecao[] {
-  return opcoes.map((opcao) => ({ valor: String(opcao.id), rotulo: opcao.nome }));
 }
 
 export function FormularioOpcao({

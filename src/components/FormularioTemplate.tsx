@@ -5,7 +5,7 @@ import {
   CampoAreaTexto,
   CampoSelecao,
   CampoTexto,
-  type OpcaoSelecao,
+  paraOpcoesSelecao,
 } from "@/components/CampoFormulario";
 import { RodapeFormulario } from "@/components/RodapeFormulario";
 import {
@@ -13,7 +13,6 @@ import {
   type EstadoFormulario,
   type ModoFormulario,
 } from "@/lib/estadoFormulario";
-import type { OpcaoCadastrada } from "@/lib/tabelasOpcoes";
 import type { OpcoesTemplate, TemplateCadastrado } from "@/lib/templatesMateriais";
 
 interface PropriedadesFormularioTemplate {
@@ -22,10 +21,6 @@ interface PropriedadesFormularioTemplate {
   opcoes: OpcoesTemplate;
   // Só no Editar: os templates que podem ser escolhidos para edição.
   templatesCadastrados?: TemplateCadastrado[];
-}
-
-function paraOpcoesSelecao(opcoes: OpcaoCadastrada[]): OpcaoSelecao[] {
-  return opcoes.map((opcao) => ({ valor: String(opcao.id), rotulo: opcao.nome }));
 }
 
 export function FormularioTemplate({
