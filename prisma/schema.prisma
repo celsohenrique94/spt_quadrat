@@ -1,0 +1,199 @@
+// Estrutura descrita em docs/banco-de-dados.md.
+// Os CHECK ficam no SQL da migration inicial, porque o Prisma não os escreve.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Tabelas de opções ----------
+
+model TipoElemento {
+  id   Int    @id @default(autoincrement()) @db.SmallInt
+  nome String @db.VarChar(100)
+  slug String @unique(map: "uq_tipos_elemento_slug") @db.VarChar(100)
+
+  elementosCampo ElementoCampo[]
+
+  @@map("tipos_elemento")
+}
+
+model CategoriaElemento {
+  id   Int    @id @default(autoincrement()) @db.SmallInt
+  nome String @db.VarChar(100)
+  slug String @unique(map: "uq_categorias_elemento_slug") @db.VarChar(100)
+
+  elementosCampo ElementoCampo[]
+
+  @@map("categorias_elemento")
+}
+
+model Software {
+  id   Int    @id @default(autoincrement()) @db.SmallInt
+  nome String @db.VarChar(100)
+  slug String @unique(map: "uq_softwares_slug") @db.VarChar(100)
+
+  categoriasTutorial CategoriaTutorial[]
+
+  @@map("softwares")
+}
+
+model CategoriaTutorial {
+  id         Int    @id @default(autoincrement()) @db.SmallInt
+  softwareId Int    @map("software_id") @db.SmallInt
+  nome       String @db.VarChar(100)
+  slug       String @db.VarChar(100)
+
+  software  Software   @relation(fields: [softwareId], references: [id], map: "fk_categorias_tutorial_software")
+  tutoriais Tutorial[]
+
+  @@unique([softwareId, slug], map: "uq_categorias_tutorial_software_slug")
+  @@map("categorias_tutorial")
+}
+
+model Contrato {
+  id   Int    @id @default(autoincrement()) @db.SmallInt
+  nome String @db.VarChar(100)
+  slug String @unique(map: "uq_contratos_slug") @db.VarChar(100)
+
+  templatesMateriais TemplateMaterial[]
+
+  @@map("contratos")
+}
+
+model Atividade {
+  id   Int    @id @default(autoincrement()) @db.SmallInt
+  nome String @db.VarChar(100)
+  slug String @unique(map: "uq_atividades_slug") @db.VarChar(100)
+
+  templatesMateriais TemplateMaterial[]
+
+  @@map("atividades")
+}
+
+model TipoArquivo {
+  id   Int    @id @default(autoincrement()) @db.SmallInt
+  nome String @db.VarChar(100)
+  slug String @unique(map: "uq_tipos_arquivo_slug") @db.VarChar(100)
+
+  templatesMateriais TemplateMaterial[]
+
+  @@map("tipos_arquivo")
+}
+
+model CategoriaEquipamento {
+  id   Int    @id @default(autoincrement()) @db.SmallInt
+  nome String @db.VarChar(100)
+  slug String @unique(map: "uq_categorias_equipamento_slug") @db.VarChar(100)
+
+  equipamentos Equipamento[]
+
+  @@map("categorias_equipamento")
+}
+
+model Equipamento {
+  id                     Int    @id @default(autoincrement()) @db.SmallInt
+  categoriaEquipamentoId Int    @map("categoria_equipamento_id") @db.SmallInt
+  nome                   String @db.VarChar(100)
+  slug                   String @unique(map: "uq_equipamentos_slug") @db.VarChar(100)
+
+  categoriaEquipamento     CategoriaEquipamento      @relation(fields: [categoriaEquipamentoId], references: [id], map: "fk_equipamentos_categoria_equipamento")
+  procedimentosEquipamento ProcedimentoEquipamento[]
+
+  @@map("equipamentos")
+}
+
+// ---------- Tabelas de conteúdo ----------
+
+model ElementoCampo {
+  id                  Int     @id @default(autoincrement()) @db.SmallInt
+  codigo              String  @unique(map: "uq_elementos_campo_codigo") @db.VarChar(20)
+  nome                String  @db.VarChar(100)
+  slug                String  @unique(map: "uq_elementos_campo_slug") @db.VarChar(100)
+  tipoElementoId      Int     @map("tipo_elemento_id") @db.SmallInt
+  categoriaElementoId Int     @map("categoria_elemento_id") @db.SmallInt
+  descricao           String?
+  linkFoto            String? @map("link_foto")
+  linkVideo           String? @map("link_video")
+  observacao          String?
+  ativo               Boolean @default(true)
+
+  tipoElemento         TipoElemento          @relation(fields: [tipoElementoId], references: [id], map: "fk_elementos_campo_tipo_elemento")
+  categoriaElemento    CategoriaElemento     @relation(fields: [categoriaElementoId], references: [id], map: "fk_elementos_campo_categoria_elemento")
+  representacaoDesenho RepresentacaoDesenho?
+
+  @@map("elementos_campo")
+}
+
+model RepresentacaoDesenho {
+  id              Int     @id @default(autoincrement()) @db.SmallInt
+  elementoCampoId Int     @unique(map: "uq_representacoes_desenho_elemento_campo") @map("elemento_campo_id") @db.SmallInt
+  descricao       String?
+  linkSimbolo     String? @map("link_simbolo")
+  linkVideo       String? @map("link_video")
+  observacao      String?
+
+  elementoCampo ElementoCampo @relation(fields: [elementoCampoId], references: [id], map: "fk_representacoes_desenho_elemento_campo")
+
+  @@map("representacoes_desenho")
+}
+
+model Tutorial {
+  id                  Int     @id @default(autoincrement()) @db.SmallInt
+  categoriaTutorialId Int     @map("categoria_tutorial_id") @db.SmallInt
+  rotulo              String  @db.VarChar(100)
+  titulo              String  @db.VarChar(100)
+  slug                String  @unique(map: "uq_tutoriais_slug") @db.VarChar(100)
+  comando             String? @db.VarChar(250)
+  descricao           String
+  linkVideo           String? @map("link_video")
+  passos              Json
+  observacao          String?
+  ativo               Boolean @default(true)
+
+  categoriaTutorial CategoriaTutorial @relation(fields: [categoriaTutorialId], references: [id], map: "fk_tutoriais_categoria_tutorial")
+
+  @@map("tutoriais")
+}
+
+model ProcedimentoEquipamento {
+  id             Int     @id @default(autoincrement()) @db.SmallInt
+  equipamentoId  Int     @map("equipamento_id") @db.SmallInt
+  titulo         String  @db.VarChar(100)
+  slug           String  @db.VarChar(100)
+  descricao      String
+  software       String? @db.VarChar(50)
+  versaoSoftware String? @map("versao_software") @db.VarChar(20)
+  passos         Json
+  observacao     String?
+  ativo          Boolean @default(true)
+
+  equipamento Equipamento @relation(fields: [equipamentoId], references: [id], map: "fk_procedimentos_equipamento_equipamento")
+
+  @@unique([equipamentoId, slug], map: "uq_procedimentos_equipamento_equipamento_slug")
+  @@map("procedimentos_equipamento")
+}
+
+model TemplateMaterial {
+  id            Int     @id @default(autoincrement()) @db.SmallInt
+  contratoId    Int     @map("contrato_id") @db.SmallInt
+  atividadeId   Int     @map("atividade_id") @db.SmallInt
+  tipoArquivoId Int     @map("tipo_arquivo_id") @db.SmallInt
+  titulo        String  @db.VarChar(150)
+  slug          String  @unique(map: "uq_templates_materiais_slug") @db.VarChar(150)
+  descricao     String
+  versao        String  @db.VarChar(20)
+  linkDownload  String  @map("link_download")
+  observacao    String?
+  ativo         Boolean @default(true)
+
+  contrato    Contrato    @relation(fields: [contratoId], references: [id], map: "fk_templates_materiais_contrato")
+  atividade   Atividade   @relation(fields: [atividadeId], references: [id], map: "fk_templates_materiais_atividade")
+  tipoArquivo TipoArquivo @relation(fields: [tipoArquivoId], references: [id], map: "fk_templates_materiais_tipo_arquivo")
+
+  @@map("templates_materiais")
+}

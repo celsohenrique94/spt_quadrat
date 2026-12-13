@@ -1,5 +1,5 @@
 {
-  "name": "spt_projeto",
+  "name": "spt_quadrat",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -11,6 +11,8 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
@@ -29,6 +31,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "jsdom": "^31.2.0",
+    "prisma": "7.10.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^4.1.12"
