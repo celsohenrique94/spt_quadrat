@@ -1,5 +1,5 @@
 // Estrutura descrita em docs/banco-de-dados.md.
-// Os CHECK ficam no SQL da migration inicial, porque o Prisma não os escreve.
+// Os CHECK ficam no SQL das migrations, porque o Prisma não os escreve.
 
 generator client {
   provider = "prisma-client"
@@ -90,7 +90,8 @@ model CategoriaEquipamento {
   nome String @db.VarChar(100)
   slug String @unique(map: "uq_categorias_equipamento_slug") @db.VarChar(100)
 
-  equipamentos Equipamento[]
+  equipamentos              Equipamento[]
+  ordensServicoEquipamentos OrdemServicoEquipamento[]
 
   @@map("categorias_equipamento")
 }
@@ -196,4 +197,93 @@ model TemplateMaterial {
   tipoArquivo TipoArquivo @relation(fields: [tipoArquivoId], references: [id], map: "fk_templates_materiais_tipo_arquivo")
 
   @@map("templates_materiais")
+}
+
+// ---------- Ordens de serviço (só no painel admin) ----------
+
+model TipoServico {
+  id   Int    @id @default(autoincrement()) @db.SmallInt
+  nome String @db.VarChar(100)
+  slug String @unique(map: "uq_tipos_servico_slug") @db.VarChar(100)
+
+  ordensServico OrdemServico[]
+
+  @@map("tipos_servico")
+}
+
+model Cliente {
+  id       Int     @id @default(autoincrement()) @db.SmallInt
+  cpfCnpj  String  @unique(map: "uq_clientes_cpf_cnpj") @map("cpf_cnpj") @db.VarChar(14)
+  nome     String  @db.VarChar(100)
+  contato  String? @db.VarChar(100)
+  telefone String? @db.VarChar(11)
+  email    String? @db.VarChar(254)
+
+  ordensServico OrdemServico[]
+
+  @@map("clientes")
+}
+
+// Local onde o serviço é feito. Um endereço gravado nunca é editado: corrigir o endereço de uma OS a faz
+// apontar para outro endereço, para não alterar as outras OS que usam o mesmo.
+model Endereco {
+  id                  Int    @id @default(autoincrement()) @db.SmallInt
+  endereco            String @db.VarChar(100)
+  bairro              String @db.VarChar(50)
+  cidade              String @db.VarChar(100)
+  uf                  String @db.Char(2)
+  cep                 String @db.Char(8)
+  // Endereço completo sem acentos e em minúsculas, montado pelo sistema: barra o mesmo endereço cadastrado
+  // duas vezes com outra escrita de maiúsculas ou acentos.
+  enderecoPadronizado String @unique(map: "uq_enderecos_endereco_padronizado") @map("endereco_padronizado") @db.VarChar(300)
+
+  ordensServico OrdemServico[]
+
+  @@map("enderecos")
+}
+
+enum SituacaoOrdemServico {
+  EM_ANDAMENTO
+  CONCLUIDA
+  CANCELADA
+
+  @@map("situacao_ordem_servico")
+}
+
+// Uma OS nunca é excluída; Concluída e Cancelada são estados finais, sem edição.
+model OrdemServico {
+  id               Int                  @id @default(autoincrement()) @db.SmallInt
+  clienteId        Int                  @map("cliente_id") @db.SmallInt
+  enderecoId       Int                  @map("endereco_id") @db.SmallInt
+  tipoServicoId    Int                  @map("tipo_servico_id") @db.SmallInt
+  dataInicio       DateTime             @map("data_inicio") @db.Date
+  prazoDias        Int                  @map("prazo_dias") @db.SmallInt
+  tempoServicoDias Int?                 @map("tempo_servico_dias") @db.SmallInt
+  equipe           String               @db.VarChar(150)
+  descricao        String
+  observacao       String?
+  situacao         SituacaoOrdemServico @default(EM_ANDAMENTO)
+  // Cópia completa da OS gravada ao concluir ou cancelar; a partir daí a tela mostra a cópia, e mudanças nos
+  // cadastros (cliente, tipo de serviço, equipamentos) não alteram a OS finalizada.
+  copiaFinal       Json?                @map("copia_final")
+
+  cliente      Cliente                   @relation(fields: [clienteId], references: [id], map: "fk_ordens_servico_cliente")
+  endereco     Endereco                  @relation(fields: [enderecoId], references: [id], map: "fk_ordens_servico_endereco")
+  tipoServico  TipoServico               @relation(fields: [tipoServicoId], references: [id], map: "fk_ordens_servico_tipo_servico")
+  equipamentos OrdemServicoEquipamento[]
+
+  @@index([clienteId], map: "idx_ordens_servico_cliente")
+  @@map("ordens_servico")
+}
+
+// Tabela associativa: cada linha diz que a OS usou aquele tipo de equipamento.
+model OrdemServicoEquipamento {
+  ordemServicoId         Int @map("ordem_servico_id") @db.SmallInt
+  categoriaEquipamentoId Int @map("categoria_equipamento_id") @db.SmallInt
+
+  ordemServico         OrdemServico         @relation(fields: [ordemServicoId], references: [id], map: "fk_ordens_servico_equipamentos_ordem_servico")
+  categoriaEquipamento CategoriaEquipamento @relation(fields: [categoriaEquipamentoId], references: [id], map: "fk_ordens_servico_equipamentos_categoria_equipamento")
+
+  @@id([ordemServicoId, categoriaEquipamentoId], map: "ordens_servico_equipamentos_pkey")
+  @@map("ordens_servico_equipamentos")
 }
