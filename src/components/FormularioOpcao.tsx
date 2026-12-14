@@ -8,12 +8,14 @@ import {
   type EstadoFormulario,
   type ModoFormulario,
 } from "@/lib/estadoFormulario";
+import type { ChaveTabelaOpcao } from "@/lib/listaTabelasOpcoes";
 import type { OpcaoCadastrada } from "@/lib/tabelasOpcoes";
 import { useFormularioAlterado } from "@/lib/useFormularioAlterado";
 
 interface PaiFormulario {
   campo: string;
   rotulo: string;
+  tabela: ChaveTabelaOpcao;
   opcoes: OpcaoCadastrada[];
 }
 
@@ -37,7 +39,7 @@ export function FormularioOpcao({
   const [idSelecionado, definirIdSelecionado] = useState("");
 
   const opcaoEmEdicao = opcoesCadastradas.find((opcao) => String(opcao.id) === idSelecionado);
-  const { refFormulario, alterado } = useFormularioAlterado(opcaoEmEdicao);
+  const { refFormulario, alterado, aoMudarFormulario } = useFormularioAlterado(opcaoEmEdicao);
   const exibirCampos = modo === "registrar" || opcaoEmEdicao !== undefined;
 
   // No Editar, o erro só vale para a opção em que aconteceu: ao trocar de opção, ele some.
@@ -68,7 +70,7 @@ export function FormularioOpcao({
       )}
 
       {exibirCampos && (
-        <form ref={refFormulario} action={enviar} noValidate className="flex flex-col gap-5">
+        <form ref={refFormulario} onChange={aoMudarFormulario} action={enviar} noValidate className="flex flex-col gap-5">
           {modo === "editar" && <input type="hidden" name="id" value={idSelecionado} />}
 
           {/* A chave recria os campos ao trocar de opção ou depois de salvar, para mostrar os valores certos. */}
@@ -81,6 +83,7 @@ export function FormularioOpcao({
                 opcoes={paraOpcoesSelecao(pai.opcoes)}
                 valorInicial={valorInicialPai}
                 erro={erros[pai.campo]}
+                semCadastro={{ tabela: pai.tabela }}
               />
             )}
             <CampoTexto

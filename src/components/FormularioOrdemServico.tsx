@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useRef, useState, type ReactNode } from "react";
+import { useActionState, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import {
+  AvisoSemCadastro,
   CampoAreaTexto,
   CampoSelecao,
   CampoTexto,
@@ -65,7 +66,7 @@ export function FormularioOrdemServico({
   const [estado, enviar, enviando] = useActionState(acao, ESTADO_INICIAL_FORMULARIO);
   const erros = estado.situacao === "erro" ? estado.erros : {};
   // No Registrar o padrão {} seria um objeto novo a cada desenho da tela: só o Editar tem registro gravado.
-  const { refFormulario, alterado } = useFormularioAlterado(modo === "editar" ? valoresSalvos : undefined);
+  const { refFormulario, alterado, aoMudarFormulario } = useFormularioAlterado(modo === "editar" ? valoresSalvos : undefined);
 
   // Depois de um envio, o React limpa o formulário e o refaz com os valores iniciais: por isso o que
   // foi digitado volta como valor inicial quando há erro.
@@ -86,6 +87,42 @@ export function FormularioOrdemServico({
   const [prazoDias, definirPrazoDias] = useState(valoresSalvos.prazoDias ?? "");
   // Último documento procurado: sair do campo de novo sem mudar o documento não apaga o que foi editado no cliente.
   const documentoProcurado = useRef(limparCpfCnpj(valoresSalvos.cpfCnpj ?? ""));
+  // Os dados do cliente só são liberados com um documento válido cuja busca já terminou: a busca troca o que
+  // estiver neles pelos do cadastro. No Editar, o documento gravado já vem conferido.
+  const [documentoDigitado, definirDocumentoDigitado] = useState(documentoProcurado.current);
+  const [documentoConferido, definirDocumentoConferido] = useState(modo === "editar" ? documentoProcurado.current : "");
+  const clienteLiberado = cpfCnpjValido(documentoDigitado) && documentoDigitado === documentoConferido;
+
+  // A busca já roda quando o documento fica completo, sem esperar a pessoa sair do campo.
+  function mudarDocumento(cpfCnpjDigitado: string) {
+    const documento = limparCpfCnpj(cpfCnpjDigitado);
+    definirDocumentoDigitado(documento);
+    if (cpfCnpjValido(documento)) void procurarCliente(cpfCnpjDigitado);
+  }
+
+  // Campos digitados antes de a página carregar (internet lenta): o React pode não ter visto a digitação e, ao
+  // desenhar a tela de novo, voltaria aos valores antigos, apagando o que foi digitado. Por isso os campos
+  // controlados são lidos da tela quando a página fica pronta.
+  const lerCamposDigitadosAntes = useEffectEvent(() => {
+    const formulario = refFormulario.current;
+    if (!formulario) return;
+    const valorNaTela = (campo: string) => {
+      const elemento = formulario.elements.namedItem(campo);
+      return elemento instanceof HTMLInputElement ? elemento.value : "";
+    };
+    definirCliente({
+      nome: valorNaTela("nome"),
+      contato: valorNaTela("contato"),
+      telefone: valorNaTela("telefone"),
+      email: valorNaTela("email"),
+    });
+    definirDataInicio(valorNaTela("dataInicio"));
+    definirPrazoDias(valorNaTela("prazoDias"));
+    mudarDocumento(valorNaTela("cpfCnpj"));
+  });
+  useEffect(() => {
+    lerCamposDigitadosAntes();
+  }, []);
 
   async function procurarCliente(cpfCnpjDigitado: string) {
     const documento = limparCpfCnpj(cpfCnpjDigitado);
@@ -101,11 +138,16 @@ export function FormularioOrdemServico({
       encontrado = await buscarCliente(documento);
     } catch {
       // Banco ou rede fora do ar: a OS ainda pode ser salva, com os dados digitados.
-      if (documento === documentoProcurado.current) definirBuscaFalhou(true);
+      if (documento === documentoProcurado.current) {
+        definirBuscaFalhou(true);
+        definirDocumentoConferido(documento);
+      }
       return;
     }
     // A resposta chegou depois de outro documento ser digitado: vale só a busca mais recente.
-    if (!encontrado || documento !== documentoProcurado.current) return;
+    if (documento !== documentoProcurado.current) return;
+    definirDocumentoConferido(documento);
+    if (!encontrado) return;
     definirCliente(encontrado);
     definirClienteEncontrado(true);
   }
@@ -120,6 +162,7 @@ export function FormularioOrdemServico({
   return (
     <form
       ref={refFormulario}
+      onChange={aoMudarFormulario}
       action={enviar}
       noValidate
       className="flex flex-col p-5 gap-5 bg-superficie border border-linha rounded-lg sm:p-8"
@@ -136,9 +179,13 @@ export function FormularioOrdemServico({
               rotulo="CPF ou CNPJ"
               exemplo="Ex.: 529.982.247-25"
               valorInicial={valorInicial("cpfCnpj")}
+              aoMudar={mudarDocumento}
               aoSair={procurarCliente}
               erro={erros.cpfCnpj}
             />
+            {!cpfCnpjValido(documentoDigitado) && (
+              <p className="text-sm text-suave">Preencha o CPF ou CNPJ para liberar os dados do cliente.</p>
+            )}
             {clienteEncontrado && (
               <p aria-live="polite" className="text-sm text-marca">
                 Cliente já cadastrado: os dados foram preenchidos. Se mudar algo, o cadastro dele é atualizado.
@@ -156,6 +203,7 @@ export function FormularioOrdemServico({
             rotulo="Nome ou razão social"
             valor={cliente.nome}
             aoMudar={mudarCliente("nome")}
+            bloqueado={!clienteLiberado}
             erro={erros.nome}
             ocupaLinhaInteira
           />
@@ -167,6 +215,7 @@ export function FormularioOrdemServico({
             opcional
             valor={cliente.contato}
             aoMudar={mudarCliente("contato")}
+            bloqueado={!clienteLiberado}
             erro={erros.contato}
           />
           <CampoTexto
@@ -177,6 +226,7 @@ export function FormularioOrdemServico({
             opcional
             valor={cliente.telefone}
             aoMudar={mudarCliente("telefone")}
+            bloqueado={!clienteLiberado}
             erro={erros.telefone}
           />
           <CampoTexto
@@ -186,6 +236,7 @@ export function FormularioOrdemServico({
             opcional
             valor={cliente.email}
             aoMudar={mudarCliente("email")}
+            bloqueado={!clienteLiberado}
             erro={erros.email}
             ocupaLinhaInteira
           />
@@ -241,6 +292,7 @@ export function FormularioOrdemServico({
             opcoes={paraOpcoesSelecao(opcoes.tiposServico)}
             valorInicial={valorInicial("tipoServicoId")}
             erro={erros.tipoServicoId}
+            semCadastro={{ tabela: "tipos-servico" }}
             ocupaLinhaInteira
           />
           <fieldset
@@ -262,6 +314,9 @@ export function FormularioOrdemServico({
                 </label>
               ))}
             </div>
+            {opcoes.equipamentos.length === 0 && (
+              <AvisoSemCadastro id="os-equipamentos-aviso" tabela="categorias-equipamento" />
+            )}
             {erros.equipamentos && (
               <p id="os-equipamentos-erro" className="text-sm text-erro">
                 {erros.equipamentos}

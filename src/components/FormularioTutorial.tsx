@@ -42,7 +42,7 @@ export function FormularioTutorial({
   const numeroResposta = useNumeroResposta(estado);
 
   const tutorialEmEdicao = tutoriaisCadastrados.find((tutorial) => String(tutorial.id) === idSelecionado);
-  const { refFormulario, alterado } = useFormularioAlterado(tutorialEmEdicao);
+  const { refFormulario, alterado, aoMudarFormulario } = useFormularioAlterado(tutorialEmEdicao);
   const exibirCampos = modo === "registrar" || tutorialEmEdicao !== undefined;
 
   // No Editar, o erro só vale para o tutorial em que aconteceu: ao trocar de tutorial, ele some.
@@ -80,7 +80,7 @@ export function FormularioTutorial({
       )}
 
       {exibirCampos && (
-        <form ref={refFormulario} action={enviar} noValidate className="flex flex-col gap-5">
+        <form ref={refFormulario} onChange={aoMudarFormulario} action={enviar} noValidate className="flex flex-col gap-5">
           {modo === "editar" && <input type="hidden" name="id" value={idSelecionado} />}
 
           {/* A chave recria os campos ao trocar de tutorial e a cada resposta, para mostrar os valores certos. */}
@@ -94,6 +94,7 @@ export function FormularioTutorial({
                   opcoes: opcoes.softwares,
                   valorInicial: valorInicial("softwareId"),
                   erro: erros.softwareId,
+                  semCadastro: { tabela: "softwares" },
                 }}
                 filha={{
                   id: "tutorial-categoria",
@@ -102,6 +103,10 @@ export function FormularioTutorial({
                   opcoes: opcoes.categoriasTutorial,
                   valorInicial: valorInicial("categoriaTutorialId"),
                   erro: erros.categoriaTutorialId,
+                  semCadastro: {
+                    tabela: "categorias-tutorial",
+                    mensagem: "Nenhuma categoria de tutorial cadastrada neste software.",
+                  },
                 }}
               />
               <CampoTexto

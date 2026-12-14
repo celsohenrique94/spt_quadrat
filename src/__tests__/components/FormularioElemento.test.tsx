@@ -127,6 +127,20 @@ describe("FormularioElemento — busca do Editar", () => {
   });
 });
 
+describe("FormularioElemento — cadastros que faltam", () => {
+  it("sem tipos de elemento, avisa no Tipo e leva ao cadastro em outra aba", () => {
+    render(<FormularioElemento acao={vi.fn<Acao>()} modo="registrar" opcoes={{ ...OPCOES, tiposElemento: [] }} />);
+
+    expect(screen.getByLabelText("Tipo")).toBeDisabled();
+    expect(screen.getByText(/Nenhum tipo de elemento cadastrado\./)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Opções → Tipos de elemento" })).toHaveAttribute(
+      "href",
+      "/admin/opcoes/tipos-elemento/registrar",
+    );
+    expect(screen.getByLabelText("Categoria")).toBeEnabled();
+  });
+});
+
 describe("FormularioElemento — Registrar", () => {
   it("em dois registros seguidos, o segundo começa sem a imagem do primeiro", async () => {
     const usuario = userEvent.setup();

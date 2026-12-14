@@ -18,3 +18,17 @@ export type ChaveTabelaOpcao = (typeof LISTA_TABELAS_OPCOES)[number]["chave"];
 export function caminhoTabelaOpcao(chave: ChaveTabelaOpcao) {
   return `/admin/opcoes/${chave}`;
 }
+
+// Aviso dos formulários que dependem da tabela, quando ela ainda está vazia.
+export const AVISO_TABELA_VAZIA: Record<ChaveTabelaOpcao, string> = {
+  "tipos-elemento": "Nenhum tipo de elemento cadastrado.",
+  "categorias-elemento": "Nenhuma categoria de elemento cadastrada.",
+  softwares: "Nenhum software cadastrado.",
+  "categorias-tutorial": "Nenhuma categoria de tutorial cadastrada.",
+  contratos: "Nenhum contrato cadastrado.",
+  atividades: "Nenhuma atividade cadastrada.",
+  "tipos-arquivo": "Nenhum tipo de arquivo cadastrado.",
+  "categorias-equipamento": "Nenhuma categoria de equipamento cadastrada.",
+  equipamentos: "Nenhum equipamento cadastrado.",
+  "tipos-servico": "Nenhum tipo de serviço cadastrado.",
+};

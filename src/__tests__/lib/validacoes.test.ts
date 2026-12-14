@@ -9,6 +9,7 @@ import {
   esquemaElementoCampo,
   esquemaOrdemServico,
   esquemaPassos,
+  esquemaProcedimentoEquipamento,
   esquemaRepresentacaoDesenho,
   esquemaSoftware,
   esquemaTemplateMaterial,
@@ -221,6 +222,32 @@ const ORDEM_SERVICO_VALIDA = {
   descricao: "  Levantamento planialtimétrico do lote 4.\n\nEntregar em DWG.  ",
   observacao: "   ",
 };
+
+describe("procedimento: versão do software", () => {
+  const PROCEDIMENTO_VALIDO = {
+    equipamentoId: "7",
+    titulo: "Configuração NTRIP",
+    descricao: "Conecta o receptor à rede de correção.",
+    passos: [{ descricao: "Conectar o coletor." }],
+  };
+
+  it("recusa a versão sem o software, apontando no campo da versão", () => {
+    for (const software of [undefined, "", "   "]) {
+      expect(
+        primeiraMensagemPorCampo(esquemaProcedimentoEquipamento, { ...PROCEDIMENTO_VALIDO, software, versaoSoftware: "8.0" }),
+      ).toEqual({ versaoSoftware: MENSAGENS.versaoSemSoftware });
+    }
+  });
+
+  it("aceita software com ou sem versão, e nenhum dos dois", () => {
+    expect(
+      esquemaProcedimentoEquipamento.safeParse({ ...PROCEDIMENTO_VALIDO, software: "LandStar 8", versaoSoftware: "8.0" })
+        .success,
+    ).toBe(true);
+    expect(esquemaProcedimentoEquipamento.safeParse({ ...PROCEDIMENTO_VALIDO, software: "LandStar 8" }).success).toBe(true);
+    expect(esquemaProcedimentoEquipamento.safeParse({ ...PROCEDIMENTO_VALIDO, versaoSoftware: "  " }).success).toBe(true);
+  });
+});
 
 describe("ordem de serviço", () => {
   it("trata cada campo e separa o que vai para cada tabela", () => {

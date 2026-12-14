@@ -1,7 +1,16 @@
 // Campos dos formulários do Painel Admin.
 
+import Link from "next/link";
+import type { Ref } from "react";
+import {
+  AVISO_TABELA_VAZIA,
+  caminhoTabelaOpcao,
+  LISTA_TABELAS_OPCOES,
+  type ChaveTabelaOpcao,
+} from "@/lib/listaTabelasOpcoes";
+
 const CLASSES_ENTRADA =
-  "w-full px-3 py-2.5 text-base text-tinta bg-superficie border border-linha-forte rounded-md placeholder:text-suave focus:border-marca focus:outline-2 focus:-outline-offset-1 focus:outline-marca";
+  "w-full px-3 py-2.5 text-base text-tinta bg-superficie border border-linha-forte rounded-md placeholder:text-suave focus:border-marca focus:outline-2 focus:-outline-offset-1 focus:outline-marca read-only:opacity-60 read-only:cursor-not-allowed";
 
 const CLASSES_SELECAO =
   "w-full h-11 px-3 text-base text-tinta bg-superficie border border-linha-forte rounded-md focus:border-marca focus:outline-2 focus:-outline-offset-1 focus:outline-marca disabled:opacity-60 disabled:cursor-not-allowed";
@@ -61,6 +70,9 @@ interface PropriedadesCampoTexto extends PropriedadesBaseCampo, PropriedadesGrav
   aoMudar?: (valor: string) => void;
   // Ao sair do campo (ex.: buscar o cliente pelo CPF/CNPJ digitado).
   aoSair?: (valor: string) => void;
+  // Só leitura, até outro campo ser preenchido. Diferente de desativado, o valor continua sendo enviado.
+  bloqueado?: boolean;
+  ref?: Ref<HTMLInputElement>;
 }
 
 export function CampoTexto({
@@ -72,12 +84,15 @@ export function CampoTexto({
   valor,
   aoMudar,
   aoSair,
+  bloqueado,
+  ref,
   ...propriedades
 }: PropriedadesCampoTexto) {
   return (
     <div className={classesContainer(propriedades.ocupaLinhaInteira)}>
       <RotuloCampo {...propriedades} />
       <input
+        ref={ref}
         id={propriedades.id}
         name={nome}
         type={tipo}
@@ -86,6 +101,7 @@ export function CampoTexto({
         value={valor}
         onChange={aoMudar && ((evento) => aoMudar(evento.target.value))}
         onBlur={aoSair && ((evento) => aoSair(evento.target.value))}
+        readOnly={bloqueado}
         required={!propriedades.opcional}
         className={`${CLASSES_ENTRADA} ${erro ? CLASSES_COM_ERRO : ""}`}
         {...propriedadesAcessibilidadeErro(propriedades.id, erro)}
@@ -142,6 +158,32 @@ interface PropriedadesCampoSelecao extends PropriedadesBaseCampo, PropriedadesGr
   valor?: string;
   aoMudar?: (valor: string) => void;
   desativado?: boolean;
+  // A tabela de onde vêm as opções: sem opções, o select fica bloqueado e um aviso traz o link para cadastrar.
+  semCadastro?: SemCadastro;
+}
+
+export interface SemCadastro {
+  tabela: ChaveTabelaOpcao;
+  // Para quando a lista vem filtrada (ex.: "Nenhum equipamento cadastrado nesta categoria.").
+  mensagem?: string;
+}
+
+// O link abre em outra aba para não perder o que já foi digitado no formulário.
+export function AvisoSemCadastro({ id, tabela, mensagem = AVISO_TABELA_VAZIA[tabela] }: SemCadastro & { id: string }) {
+  const titulo = LISTA_TABELAS_OPCOES.find((item) => item.chave === tabela)?.titulo;
+  return (
+    <p id={id} className="text-sm text-suave">
+      {mensagem} Cadastre em{" "}
+      <Link
+        href={`${caminhoTabelaOpcao(tabela)}/registrar`}
+        target="_blank"
+        className="font-semibold text-marca underline"
+      >
+        Opções → {titulo}
+      </Link>{" "}
+      (abre em outra aba) e depois recarregue esta página.
+    </p>
+  );
 }
 
 export function CampoSelecao({
@@ -152,8 +194,13 @@ export function CampoSelecao({
   valor,
   aoMudar,
   desativado,
+  semCadastro,
   ...propriedades
 }: PropriedadesCampoSelecao) {
+  // Bloqueado por outro motivo (ex.: o select anterior ainda vazio), o aviso não vale.
+  const mostrarAviso = semCadastro !== undefined && opcoes.length === 0 && !desativado;
+  const idAviso = `${propriedades.id}-aviso`;
+  const descricoes = [erro && idMensagemErro(propriedades.id), mostrarAviso && idAviso].filter(Boolean);
   return (
     <div className={classesContainer(propriedades.ocupaLinhaInteira)}>
       <RotuloCampo {...propriedades} />
@@ -163,10 +210,11 @@ export function CampoSelecao({
         defaultValue={valor === undefined ? valorInicial : undefined}
         value={valor}
         onChange={aoMudar && ((evento) => aoMudar(evento.target.value))}
-        disabled={desativado}
+        disabled={desativado || mostrarAviso}
         required={!propriedades.opcional}
         className={`${CLASSES_SELECAO} ${erro ? CLASSES_COM_ERRO : ""}`}
         {...propriedadesAcessibilidadeErro(propriedades.id, erro)}
+        aria-describedby={descricoes.join(" ") || undefined}
       >
         <option value="">Selecione</option>
         {opcoes.map((opcao) => {
@@ -179,6 +227,7 @@ export function CampoSelecao({
           );
         })}
       </select>
+      {mostrarAviso && <AvisoSemCadastro id={idAviso} {...semCadastro} />}
       <MensagemErro id={propriedades.id} erro={erro} />
     </div>
   );

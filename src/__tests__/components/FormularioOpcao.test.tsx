@@ -80,7 +80,12 @@ describe("FormularioOpcao — Registrar", () => {
         acao={acao}
         modo="registrar"
         exemplo="Ex.: i93"
-        pai={{ campo: "categoriaEquipamentoId", rotulo: "Categoria de equipamento", opcoes: [{ id: 4, nome: "GNSS" }] }}
+        pai={{
+          campo: "categoriaEquipamentoId",
+          rotulo: "Categoria de equipamento",
+          tabela: "categorias-equipamento",
+          opcoes: [{ id: 4, nome: "GNSS" }],
+        }}
       />,
     );
 
@@ -90,6 +95,23 @@ describe("FormularioOpcao — Registrar", () => {
     await screen.findByText("Preencha este campo.");
     expect(camposEnviados(acao)).toEqual({ categoriaEquipamentoId: "4", nome: "" });
     expect(screen.getByLabelText("Categoria de equipamento")).toHaveValue("4");
+  });
+});
+
+describe("FormularioOpcao — tabela pai vazia", () => {
+  it("avisa que falta cadastrar o pai e leva ao cadastro em outra aba", () => {
+    render(
+      <FormularioOpcao
+        acao={vi.fn<Acao>()}
+        modo="registrar"
+        exemplo="Ex.: Superfícies"
+        pai={{ campo: "softwareId", rotulo: "Software", tabela: "softwares", opcoes: [] }}
+      />,
+    );
+
+    expect(screen.getByLabelText("Software")).toBeDisabled();
+    expect(screen.getByLabelText("Software")).toHaveAccessibleDescription(/Nenhum software cadastrado\./);
+    expect(screen.getByRole("link", { name: "Opções → Softwares" })).toHaveAttribute("target", "_blank");
   });
 });
 

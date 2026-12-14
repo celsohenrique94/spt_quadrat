@@ -18,7 +18,10 @@ async function FormularioEdicao({ chaveTabela, tabela }: { chaveTabela: string; 
       acao={salvarOpcao.bind(null, chaveTabela, "editar")}
       modo="editar"
       exemplo={tabela.exemplo}
-      pai={tabela.pai && opcoesPai && { campo: tabela.pai.campo, rotulo: tabela.pai.rotulo, opcoes: opcoesPai }}
+      pai={
+        tabela.pai &&
+        opcoesPai && { campo: tabela.pai.campo, rotulo: tabela.pai.rotulo, tabela: tabela.pai.tabela, opcoes: opcoesPai }
+      }
       opcoesCadastradas={opcoesCadastradas}
     />
   );

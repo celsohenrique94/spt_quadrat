@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useEffectEvent, useRef, useState } from "react";
 import { CampoAreaTexto, CampoSelecao, CampoTexto, paraOpcoesSelecao } from "@/components/CampoFormulario";
 import { EditorPassos } from "@/components/EditorPassos";
 import { RodapeFormulario } from "@/components/RodapeFormulario";
@@ -29,6 +29,64 @@ function textoOuVazio(valor: string | number | null | undefined) {
   return valor === null || valor === undefined ? "" : String(valor);
 }
 
+// Versão só faz sentido com o software: sem ele, a versão fica vazia e bloqueada. Fica dentro do trecho que é
+// recriado ao trocar de procedimento e a cada resposta, para começar sempre pelos valores certos.
+function CamposSoftware({
+  valorInicialSoftware,
+  valorInicialVersao,
+  erros,
+}: {
+  valorInicialSoftware: string;
+  valorInicialVersao: string;
+  erros: Record<string, string>;
+}) {
+  const [software, definirSoftware] = useState(valorInicialSoftware);
+  const [versao, definirVersao] = useState(valorInicialVersao);
+  const refSoftware = useRef<HTMLInputElement>(null);
+  const semSoftware = software.trim() === "";
+
+  function mudarSoftware(texto: string) {
+    definirSoftware(texto);
+    if (texto.trim() === "") definirVersao("");
+  }
+
+  // Software digitado antes de a página carregar (internet lenta): o React não viu a digitação, então ele é
+  // lido do campo quando a página fica pronta.
+  const lerSoftwareDoCampo = useEffectEvent(() => {
+    if (refSoftware.current) mudarSoftware(refSoftware.current.value);
+  });
+  useEffect(() => {
+    lerSoftwareDoCampo();
+  }, []);
+
+  return (
+    <>
+      <CampoTexto
+        ref={refSoftware}
+        id="procedimento-software"
+        nome="software"
+        rotulo="Software"
+        exemplo="Ex.: LandStar 8"
+        opcional
+        valor={software}
+        aoMudar={mudarSoftware}
+        erro={erros.software}
+      />
+      <CampoTexto
+        id="procedimento-versao-software"
+        nome="versaoSoftware"
+        rotulo="Versão do software"
+        exemplo={semSoftware ? "Preencha o software primeiro" : "Ex.: 8.0.1.7"}
+        opcional
+        valor={versao}
+        aoMudar={definirVersao}
+        bloqueado={semSoftware}
+        erro={erros.versaoSoftware}
+      />
+    </>
+  );
+}
+
 export function FormularioProcedimento({
   acao,
   modo,
@@ -45,7 +103,7 @@ export function FormularioProcedimento({
   const procedimentoEmEdicao = procedimentosCadastrados.find(
     (procedimento) => String(procedimento.id) === idSelecionado,
   );
-  const { refFormulario, alterado } = useFormularioAlterado(procedimentoEmEdicao);
+  const { refFormulario, alterado, aoMudarFormulario } = useFormularioAlterado(procedimentoEmEdicao);
   const exibirCampos = modo === "registrar" || procedimentoEmEdicao !== undefined;
 
   // Se o procedimento aberto for salvo em outro equipamento, os selects de escolha acompanham o
@@ -115,7 +173,7 @@ export function FormularioProcedimento({
       )}
 
       {exibirCampos && (
-        <form ref={refFormulario} action={enviar} noValidate className="flex flex-col gap-5">
+        <form ref={refFormulario} onChange={aoMudarFormulario} action={enviar} noValidate className="flex flex-col gap-5">
           {modo === "editar" && <input type="hidden" name="id" value={idSelecionado} />}
 
           {/* A chave recria os campos ao trocar de procedimento e a cada resposta, para mostrar os valores certos. */}
@@ -129,6 +187,7 @@ export function FormularioProcedimento({
                   opcoes: opcoes.categoriasEquipamento,
                   valorInicial: valorInicial("categoriaEquipamentoId"),
                   erro: erros.categoriaEquipamentoId,
+                  semCadastro: { tabela: "categorias-equipamento" },
                 }}
                 filha={{
                   id: "procedimento-equipamento",
@@ -137,6 +196,7 @@ export function FormularioProcedimento({
                   opcoes: opcoes.equipamentos,
                   valorInicial: valorInicial("equipamentoId"),
                   erro: erros.equipamentoId,
+                  semCadastro: { tabela: "equipamentos", mensagem: "Nenhum equipamento cadastrado nesta categoria." },
                 }}
               />
               <CampoTexto
@@ -157,23 +217,10 @@ export function FormularioProcedimento({
                 erro={erros.descricao}
                 ocupaLinhaInteira
               />
-              <CampoTexto
-                id="procedimento-software"
-                nome="software"
-                rotulo="Software"
-                exemplo="Ex.: LandStar 8"
-                opcional
-                valorInicial={valorInicial("software")}
-                erro={erros.software}
-              />
-              <CampoTexto
-                id="procedimento-versao-software"
-                nome="versaoSoftware"
-                rotulo="Versão do software"
-                exemplo="Ex.: 8.0.1.7"
-                opcional
-                valorInicial={valorInicial("versaoSoftware")}
-                erro={erros.versaoSoftware}
+              <CamposSoftware
+                valorInicialSoftware={valorInicial("software")}
+                valorInicialVersao={valorInicial("versaoSoftware")}
+                erros={erros}
               />
             </div>
 

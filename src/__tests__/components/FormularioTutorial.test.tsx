@@ -91,6 +91,40 @@ describe("FormularioTutorial — Software e Categoria", () => {
   });
 });
 
+describe("FormularioTutorial — cadastros que faltam", () => {
+  it("sem softwares, avisa no Software e leva ao cadastro em outra aba", () => {
+    render(
+      <FormularioTutorial acao={vi.fn<Acao>()} modo="registrar" opcoes={{ softwares: [], categoriasTutorial: [] }} />,
+    );
+
+    expect(screen.getByLabelText("Software")).toBeDisabled();
+    expect(screen.getByText(/Nenhum software cadastrado\./)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Opções → Softwares" })).toHaveAttribute(
+      "href",
+      "/admin/opcoes/softwares/registrar",
+    );
+  });
+
+  it("software sem categorias avisa na Categoria depois de escolhido", async () => {
+    const usuario = userEvent.setup();
+    render(
+      <FormularioTutorial
+        acao={vi.fn<Acao>()}
+        modo="registrar"
+        opcoes={{ ...OPCOES, softwares: [...OPCOES.softwares, { id: 3, nome: "QGIS" }] }}
+      />,
+    );
+
+    await usuario.selectOptions(screen.getByLabelText("Software"), "QGIS");
+    expect(screen.getByLabelText("Categoria")).toBeDisabled();
+    expect(screen.getByText(/Nenhuma categoria de tutorial cadastrada neste software\./)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Opções → Categorias de tutorial" })).toHaveAttribute(
+      "href",
+      "/admin/opcoes/categorias-tutorial/registrar",
+    );
+  });
+});
+
 describe("FormularioTutorial — passo a passo", () => {
   it("começa com um passo, adiciona e remove, e envia os passos na ordem da tela", async () => {
     const usuario = userEvent.setup();

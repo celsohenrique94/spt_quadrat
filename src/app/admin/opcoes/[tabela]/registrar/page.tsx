@@ -14,7 +14,12 @@ async function FormularioRegistro({ chaveTabela, tabela }: { chaveTabela: string
   let pai;
   if (tabela.pai) {
     await connection();
-    pai = { campo: tabela.pai.campo, rotulo: tabela.pai.rotulo, opcoes: await tabela.pai.listar() };
+    pai = {
+      campo: tabela.pai.campo,
+      rotulo: tabela.pai.rotulo,
+      tabela: tabela.pai.tabela,
+      opcoes: await tabela.pai.listar(),
+    };
   }
   return (
     <FormularioOpcao

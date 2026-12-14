@@ -36,11 +36,19 @@ function algumCampoMexido(formulario: HTMLFormElement) {
 // campos já mostram o registro, inclusive os que se preenchem depois de aparecer (passos, selects encadeados).
 // Trocar de registro ou salvar com sucesso (a página recarrega o registro e ele vem como outro objeto) recomeça.
 // A comparação roda a cada digitação e a cada mudança na tela, porque alguns campos são preenchidos sem
-// digitação (o link da imagem enviada, os dados do cliente achado pelo CPF/CNPJ).
+// digitação (o link da imagem enviada, os dados do cliente achado pelo CPF/CNPJ). A digitação chega pelo
+// onChange do <form> (aoMudarFormulario), dentro do React, para a conferência entrar no mesmo desenho que a
+// mudança do campo. Ouvida direto no navegador, ela redesenhava a tela antes de o React ver a digitação, e um
+// campo controlado voltava ao valor antigo, perdendo o que foi digitado.
 // Com a internet lenta, dá para mexer no formulário antes de esta conferência começar: aí o registro gravado já
-// não está na tela para ser fotografado, e o Salvar fica liberado.
+// não está na tela para ser fotografado, e o Salvar fica liberado. Isso é percebido por um campo com valor
+// diferente do que foi desenhado ou, na primeira conferência, por um campo do formulário que já está em foco
+// (num campo controlado, o React atualiza o valor desenhado ao aplicar a digitação feita antes de a página ficar
+// pronta). Só na primeira: depois de salvar com Enter, o foco continua no campo, e o bloqueio tem que voltar.
 export function useFormularioAlterado(registroSalvo: unknown) {
   const refFormulario = useRef<HTMLFormElement>(null);
+  const primeiraConferencia = useRef(true);
+  const refConferir = useRef<(() => void) | null>(null);
   // Cada resultado guarda o registro a que se refere. Ao trocar de registro, e também quando chega atrasada uma
   // conferência do registro anterior, a comparação recomeça em "sem alteração".
   const [comparacao, definirComparacao] = useState({ registro: registroSalvo, alterado: false });
@@ -49,7 +57,12 @@ export function useFormularioAlterado(registroSalvo: unknown) {
   useEffect(() => {
     const formulario = refFormulario.current;
     if (!formulario || registroSalvo === undefined) return;
-    if (algumCampoMexido(formulario)) {
+    const campoEmFoco =
+      primeiraConferencia.current &&
+      document.activeElement?.matches("input, select, textarea") === true &&
+      formulario.contains(document.activeElement);
+    primeiraConferencia.current = false;
+    if (campoEmFoco || algumCampoMexido(formulario)) {
       definirComparacao({ registro: registroSalvo, alterado: true });
       return;
     }
@@ -68,21 +81,20 @@ export function useFormularioAlterado(registroSalvo: unknown) {
       );
     };
 
+    refConferir.current = conferir;
     const observador = new MutationObserver(conferir);
     observador.observe(formulario, { subtree: true, childList: true, attributes: true, characterData: true });
     // Na fase de captura, antes de o toque mudar qualquer valor.
     formulario.addEventListener("focusin", fotografar, true);
     formulario.addEventListener("pointerdown", fotografar, true);
-    formulario.addEventListener("input", conferir);
-    formulario.addEventListener("change", conferir);
     return () => {
+      refConferir.current = null;
       observador.disconnect();
       formulario.removeEventListener("focusin", fotografar, true);
       formulario.removeEventListener("pointerdown", fotografar, true);
-      formulario.removeEventListener("input", conferir);
-      formulario.removeEventListener("change", conferir);
     };
   }, [registroSalvo]);
 
-  return { refFormulario, alterado: comparacao.alterado };
+  const aoMudarFormulario = () => refConferir.current?.();
+  return { refFormulario, alterado: comparacao.alterado, aoMudarFormulario };
 }

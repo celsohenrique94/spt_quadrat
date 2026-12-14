@@ -34,7 +34,7 @@ export function FormularioTemplate({
   const [idSelecionado, definirIdSelecionado] = useState("");
 
   const templateEmEdicao = templatesCadastrados.find((template) => String(template.id) === idSelecionado);
-  const { refFormulario, alterado } = useFormularioAlterado(templateEmEdicao);
+  const { refFormulario, alterado, aoMudarFormulario } = useFormularioAlterado(templateEmEdicao);
   const exibirCampos = modo === "registrar" || templateEmEdicao !== undefined;
 
   // No Editar, o erro só vale para o template em que aconteceu: ao trocar de template, ele some.
@@ -65,7 +65,7 @@ export function FormularioTemplate({
       )}
 
       {exibirCampos && (
-        <form ref={refFormulario} action={enviar} noValidate className="flex flex-col gap-5">
+        <form ref={refFormulario} onChange={aoMudarFormulario} action={enviar} noValidate className="flex flex-col gap-5">
           {modo === "editar" && <input type="hidden" name="id" value={idSelecionado} />}
 
           {/* A chave recria os campos ao trocar de template ou depois de salvar, para mostrar os valores certos. */}
@@ -86,6 +86,7 @@ export function FormularioTemplate({
               opcoes={paraOpcoesSelecao(opcoes.contratos)}
               valorInicial={valorInicial("contratoId")}
               erro={erros.contratoId}
+              semCadastro={{ tabela: "contratos" }}
             />
             <CampoSelecao
               id="template-atividade"
@@ -94,6 +95,7 @@ export function FormularioTemplate({
               opcoes={paraOpcoesSelecao(opcoes.atividades)}
               valorInicial={valorInicial("atividadeId")}
               erro={erros.atividadeId}
+              semCadastro={{ tabela: "atividades" }}
             />
             <CampoSelecao
               id="template-tipo-arquivo"
@@ -102,6 +104,7 @@ export function FormularioTemplate({
               opcoes={paraOpcoesSelecao(opcoes.tiposArquivo)}
               valorInicial={valorInicial("tipoArquivoId")}
               erro={erros.tipoArquivoId}
+              semCadastro={{ tabela: "tipos-arquivo" }}
             />
             <CampoTexto
               id="template-versao"

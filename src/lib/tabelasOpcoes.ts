@@ -26,6 +26,7 @@ export interface OpcaoCadastrada {
 interface TabelaPai {
   campo: string;
   rotulo: string;
+  tabela: ChaveTabelaOpcao;
   listar: () => Promise<OpcaoCadastrada[]>;
 }
 
@@ -118,7 +119,7 @@ const DEFINICOES_TABELAS_OPCOES: Record<ChaveTabelaOpcao, Omit<TabelaOpcao, "tit
     descricao: "Categoria do tutorial; cada uma pertence a um software.",
     exemplo: "Ex.: Superfícies",
     esquema: esquemaCategoriaTutorial,
-    pai: { campo: "softwareId", rotulo: "Software", listar: listarSoftwares },
+    pai: { campo: "softwareId", rotulo: "Software", tabela: "softwares", listar: listarSoftwares },
     listar: async () =>
       (await prisma.categoriaTutorial.findMany({ select: { ...SELECAO_OPCAO, softwareId: true } })).map(
         ({ softwareId, ...opcao }) => ({ ...opcao, paiId: softwareId }),
@@ -162,7 +163,12 @@ const DEFINICOES_TABELAS_OPCOES: Record<ChaveTabelaOpcao, Omit<TabelaOpcao, "tit
     descricao: "Modelo do aparelho.",
     exemplo: "Ex.: i93",
     esquema: esquemaEquipamento,
-    pai: { campo: "categoriaEquipamentoId", rotulo: "Categoria de equipamento", listar: listarCategoriasEquipamento },
+    pai: {
+      campo: "categoriaEquipamentoId",
+      rotulo: "Categoria de equipamento",
+      tabela: "categorias-equipamento",
+      listar: listarCategoriasEquipamento,
+    },
     listar: async () =>
       (
         await prisma.equipamento.findMany({ select: { ...SELECAO_OPCAO, categoriaEquipamentoId: true } })

@@ -46,6 +46,27 @@ function valoresEnviados(formulario: FormData) {
   return Object.fromEntries([...formulario.entries()].map(([campo, valor]) => [campo, String(valor)]));
 }
 
+describe("FormularioTemplate — cadastros que faltam", () => {
+  it("avisa em cada select cuja tabela está vazia, e só nele", () => {
+    render(
+      <FormularioTemplate
+        acao={vi.fn<Acao>()}
+        modo="registrar"
+        opcoes={{ ...OPCOES, contratos: [], tiposArquivo: [] }}
+      />,
+    );
+
+    expect(screen.getByLabelText("Contrato")).toHaveAccessibleDescription(/Nenhum contrato cadastrado\./);
+    expect(screen.getByLabelText("Tipo de arquivo")).toHaveAccessibleDescription(/Nenhum tipo de arquivo cadastrado\./);
+    expect(screen.getByLabelText("Atividade")).toBeEnabled();
+    expect(screen.queryByText(/Nenhuma atividade/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Opções → Contratos" })).toHaveAttribute(
+      "href",
+      "/admin/opcoes/contratos/registrar",
+    );
+  });
+});
+
 describe("FormularioTemplate", () => {
   it("no Editar preenche todos os campos com o template escolhido, inclusive os selects", async () => {
     const usuario = userEvent.setup();

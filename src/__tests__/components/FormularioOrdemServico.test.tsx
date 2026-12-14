@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useLayoutEffect } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { FormularioOrdemServico } from "@/components/FormularioOrdemServico";
 import type { EstadoFormulario } from "@/lib/estadoFormulario";
@@ -53,6 +54,17 @@ function valoresEnviados(formulario: FormData) {
 function renderizarRegistro(buscarCliente = vi.fn<BuscarCliente>(async () => null), acao = vi.fn<Acao>()) {
   render(<FormularioOrdemServico acao={acao} modo="registrar" opcoes={OPCOES} buscarCliente={buscarCliente} />);
   return { buscarCliente, acao };
+}
+
+function renderizarRegistroSemOpcoes() {
+  render(
+    <FormularioOrdemServico
+      acao={vi.fn<Acao>()}
+      modo="registrar"
+      opcoes={{ tiposServico: [], equipamentos: [] }}
+      buscarCliente={vi.fn<BuscarCliente>()}
+    />,
+  );
 }
 
 describe("FormularioOrdemServico — cliente já cadastrado", () => {
@@ -122,7 +134,7 @@ describe("FormularioOrdemServico — cliente já cadastrado", () => {
     renderizarRegistro();
     const cpfCnpj = screen.getByLabelText("CPF ou CNPJ");
 
-    await usuario.type(cpfCnpj, "529.982.247-24");
+    await usuario.type(cpfCnpj, "111.444.777-35");
     await usuario.tab();
     await usuario.type(screen.getByLabelText("Nome ou razão social"), "Maria Souza");
     await usuario.clear(cpfCnpj);
@@ -142,6 +154,7 @@ describe("FormularioOrdemServico — cliente já cadastrado", () => {
 
     expect(await screen.findByText(/Não foi possível conferir agora se o cliente já está cadastrado/)).toBeInTheDocument();
     expect(screen.queryByText(/Cliente já cadastrado/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Nome ou razão social")).not.toHaveAttribute("readonly");
 
     // Trocar o documento tira o aviso até a próxima busca.
     await usuario.clear(cpfCnpj);
@@ -165,6 +178,152 @@ describe("FormularioOrdemServico — cliente já cadastrado", () => {
     expect(buscarCliente).toHaveBeenCalledWith("11222333000181");
     expect(screen.queryByText(/Cliente já cadastrado/)).not.toBeInTheDocument();
     expect(screen.getByLabelText("Nome ou razão social")).toHaveValue("");
+  });
+});
+
+describe("FormularioOrdemServico — dados do cliente só depois do documento", () => {
+  const ROTULOS_CLIENTE = ["Nome ou razão social", /Contato/, /Telefone/, /E-mail/];
+
+  it("no Registrar, ficam bloqueados até o documento ficar completo e a busca terminar, sem precisar sair do campo", async () => {
+    const usuario = userEvent.setup();
+    let responderBusca: (cliente: null) => void = () => {};
+    const buscarCliente = vi.fn<BuscarCliente>(
+      () =>
+        new Promise((responder) => {
+          responderBusca = responder;
+        }),
+    );
+    renderizarRegistro(buscarCliente);
+    const camposCliente = ROTULOS_CLIENTE.map((rotulo) => screen.getByLabelText(rotulo));
+
+    for (const campo of camposCliente) expect(campo).toHaveAttribute("readonly");
+    expect(screen.getByText("Preencha o CPF ou CNPJ para liberar os dados do cliente.")).toBeInTheDocument();
+    await usuario.type(camposCliente[0], "Maria");
+    expect(camposCliente[0]).toHaveValue("");
+
+    await usuario.type(screen.getByLabelText("CPF ou CNPJ"), "52998224725");
+    expect(buscarCliente).toHaveBeenCalledWith("52998224725");
+    expect(screen.queryByText(/Preencha o CPF ou CNPJ para liberar/)).not.toBeInTheDocument();
+    // Enquanto a busca não volta, continua bloqueado: a resposta pode trocar os dados.
+    for (const campo of camposCliente) expect(campo).toHaveAttribute("readonly");
+
+    await act(async () => responderBusca(null));
+    for (const campo of camposCliente) expect(campo).not.toHaveAttribute("readonly");
+    await usuario.type(camposCliente[0], "Maria Souza");
+    expect(camposCliente[0]).toHaveValue("Maria Souza");
+  });
+
+  it("corrigir um dígito do documento bloqueia até ele ficar completo de novo, sem buscar outra vez nem apagar o que foi editado", async () => {
+    const usuario = userEvent.setup();
+    const { buscarCliente } = renderizarRegistro(vi.fn<BuscarCliente>(async () => CLIENTE_CADASTRADO));
+    const cpfCnpj = screen.getByLabelText("CPF ou CNPJ");
+    const nome = screen.getByLabelText("Nome ou razão social");
+
+    await usuario.type(cpfCnpj, "52998224725");
+    await screen.findByText(/Cliente já cadastrado/);
+    await usuario.clear(nome);
+    await usuario.type(nome, "João da Silva Ltda");
+
+    await usuario.type(cpfCnpj, "{Backspace}");
+    expect(nome).toHaveAttribute("readonly");
+    await usuario.type(cpfCnpj, "5");
+
+    expect(nome).not.toHaveAttribute("readonly");
+    expect(nome).toHaveValue("João da Silva Ltda");
+    expect(buscarCliente).toHaveBeenCalledOnce();
+  });
+
+  it("documento digitado antes de a página carregar é lido quando ela fica pronta, e libera os dados", async () => {
+    const buscarCliente = vi.fn<BuscarCliente>(async () => null);
+    // Roda antes do formulário ficar pronto: faz o papel de quem digita com a página ainda carregando.
+    function ComDocumentoDigitadoAntes() {
+      useLayoutEffect(() => {
+        (document.getElementById("os-cpf-cnpj") as HTMLInputElement).value = "529.982.247-25";
+      }, []);
+      return (
+        <FormularioOrdemServico acao={vi.fn<Acao>()} modo="registrar" opcoes={OPCOES} buscarCliente={buscarCliente} />
+      );
+    }
+    render(<ComDocumentoDigitadoAntes />);
+
+    await vi.waitFor(() =>
+      expect(screen.getByLabelText("Nome ou razão social")).not.toHaveAttribute("readonly"),
+    );
+    expect(buscarCliente).toHaveBeenCalledWith("52998224725");
+    expect(screen.queryByText(/Preencha o CPF ou CNPJ para liberar/)).not.toBeInTheDocument();
+  });
+
+  it("no Editar, o que foi digitado antes de a página carregar não volta ao valor antigo quando a tela é redesenhada", async () => {
+    const usuario = userEvent.setup();
+    // Roda antes do formulário ficar pronto: faz o papel de quem digita com a página ainda carregando.
+    function ComDigitacaoAntes() {
+      useLayoutEffect(() => {
+        (document.getElementById("os-nome") as HTMLInputElement).value = "João da Silva Topografia";
+        (document.getElementById("os-prazo") as HTMLInputElement).value = "30";
+      }, []);
+      return (
+        <FormularioOrdemServico
+          acao={vi.fn<Acao>()}
+          modo="editar"
+          opcoes={OPCOES}
+          buscarCliente={vi.fn<BuscarCliente>()}
+          valoresSalvos={OS_SALVA}
+        />
+      );
+    }
+    render(<ComDigitacaoAntes />);
+
+    // Mudar o e-mail redesenha a tela.
+    await usuario.type(screen.getByLabelText(/E-mail/), "a");
+
+    expect(screen.getByLabelText("Nome ou razão social")).toHaveValue("João da Silva Topografia");
+    expect(screen.getByLabelText(/Prazo/)).toHaveValue("30");
+    expect(screen.getByText(/Data-limite/)).toHaveTextContent("13/01/2027");
+    expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled();
+  });
+
+  it("no Editar, já começam liberados, e voltam a bloquear se o documento ficar incompleto", async () => {
+    const usuario = userEvent.setup();
+    render(
+      <FormularioOrdemServico
+        acao={vi.fn<Acao>()}
+        modo="editar"
+        opcoes={OPCOES}
+        buscarCliente={vi.fn<BuscarCliente>()}
+        valoresSalvos={OS_SALVA}
+      />,
+    );
+
+    for (const rotulo of ROTULOS_CLIENTE) expect(screen.getByLabelText(rotulo)).not.toHaveAttribute("readonly");
+    expect(screen.queryByText(/Preencha o CPF ou CNPJ para liberar/)).not.toBeInTheDocument();
+
+    await usuario.type(screen.getByLabelText("CPF ou CNPJ"), "{Backspace}");
+    expect(screen.getByLabelText("Nome ou razão social")).toHaveAttribute("readonly");
+    expect(screen.getByText("Preencha o CPF ou CNPJ para liberar os dados do cliente.")).toBeInTheDocument();
+  });
+});
+
+describe("FormularioOrdemServico — cadastros que faltam", () => {
+  it("sem tipos de serviço nem categorias de equipamento, avisa e leva ao cadastro em outra aba", () => {
+    renderizarRegistroSemOpcoes();
+
+    expect(screen.getByLabelText("Tipo de serviço")).toBeDisabled();
+    expect(screen.getByLabelText("Tipo de serviço")).toHaveAccessibleDescription(/Nenhum tipo de serviço cadastrado\./);
+    const linkTipos = screen.getByRole("link", { name: "Opções → Tipos de serviço" });
+    expect(linkTipos).toHaveAttribute("href", "/admin/opcoes/tipos-servico/registrar");
+    expect(linkTipos).toHaveAttribute("target", "_blank");
+
+    expect(screen.getByText(/Nenhuma categoria de equipamento cadastrada\./)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Opções → Categorias de equipamento" })).toHaveAttribute(
+      "href",
+      "/admin/opcoes/categorias-equipamento/registrar",
+    );
+  });
+
+  it("com as opções cadastradas, não mostra aviso", () => {
+    renderizarRegistro();
+    expect(screen.queryByText(/cadastrad[oa]\. Cadastre em/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Tipo de serviço")).toBeEnabled();
   });
 });
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CampoSelecao, paraOpcoesSelecao } from "@/components/CampoFormulario";
+import { CampoSelecao, paraOpcoesSelecao, type SemCadastro } from "@/components/CampoFormulario";
 import type { OpcaoCadastrada } from "@/lib/tabelasOpcoes";
 
 interface SelecaoEncadeada {
@@ -11,6 +11,7 @@ interface SelecaoEncadeada {
   opcoes: OpcaoCadastrada[];
   valorInicial: string;
   erro?: string;
+  semCadastro: SemCadastro;
 }
 
 // Dois selects em que o primeiro filtra o segundo (ex.: Software → Categoria). O segundo fica
@@ -29,6 +30,7 @@ export function SelecoesEncadeadas({ pai, filha }: { pai: SelecaoEncadeada; filh
         valor={idPai}
         aoMudar={definirIdPai}
         erro={pai.erro}
+        semCadastro={pai.semCadastro}
       />
       {/* A chave recria o segundo select ao trocar o primeiro, para ele voltar a "Selecione". */}
       <CampoSelecao
@@ -40,6 +42,7 @@ export function SelecoesEncadeadas({ pai, filha }: { pai: SelecaoEncadeada; filh
         valorInicial={idPai === pai.valorInicial ? filha.valorInicial : ""}
         desativado={idPai === ""}
         erro={filha.erro}
+        semCadastro={filha.semCadastro}
       />
     </>
   );

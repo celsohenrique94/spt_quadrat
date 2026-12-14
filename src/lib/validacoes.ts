@@ -29,6 +29,7 @@ export const MENSAGENS = {
   diasInvalidos: "Informe um número inteiro de dias, maior que zero.",
   semEquipamentos: "Marque pelo menos um equipamento.",
   numeroNaoConfere: "O número digitado não é o desta OS.",
+  versaoSemSoftware: "Preencha o software antes da versão.",
 };
 
 // A tela mostra uma mensagem por campo: fica a primeira encontrada.
@@ -174,6 +175,10 @@ export const esquemaProcedimentoEquipamento = z
     versaoSoftware: textoOpcional(tratarLimpeza, 20),
     passos: esquemaPassos,
     observacao: textoOpcional(tratarSoAsPontas),
+  })
+  .refine((dados) => dados.versaoSoftware === null || dados.software !== null, {
+    message: MENSAGENS.versaoSemSoftware,
+    path: ["versaoSoftware"],
   })
   .transform((dados) => ({ ...dados, slug: gerarSlug(dados.titulo) }));
 

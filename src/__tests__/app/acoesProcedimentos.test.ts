@@ -92,6 +92,17 @@ describe("salvarProcedimento", () => {
     expect(prismaSimulado.procedimentoEquipamento.create).not.toHaveBeenCalled();
   });
 
+  it("recusa a versão sem o software, apontando no campo da versão, sem gravar", async () => {
+    const estado = await salvarProcedimento(
+      "registrar",
+      ESTADO_INICIAL_FORMULARIO,
+      formulario({ ...PROCEDIMENTO_DIGITADO, software: "", versaoSoftware: "8.0.1.7" }),
+    );
+
+    expect(estado.erros).toEqual({ versaoSoftware: MENSAGENS.versaoSemSoftware });
+    expect(prismaSimulado.procedimentoEquipamento.create).not.toHaveBeenCalled();
+  });
+
   it("recusa o procedimento sem nenhum passo", async () => {
     const semPassos = Object.fromEntries(
       Object.entries(PROCEDIMENTO_DIGITADO).filter(([campo]) => !campo.startsWith("passos.")),

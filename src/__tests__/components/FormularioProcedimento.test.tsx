@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useLayoutEffect } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { FormularioProcedimento } from "@/components/FormularioProcedimento";
 import type { EstadoFormulario } from "@/lib/estadoFormulario";
@@ -77,6 +78,103 @@ describe("FormularioProcedimento — Registrar", () => {
     const enviado = acao.mock.calls[0][1];
     expect(enviado.get("equipamentoId")).toBe("8");
     expect(enviado.get("passos.0.descricao")).toBe("Conectar o coletor");
+  });
+});
+
+describe("FormularioProcedimento — Versão do software", () => {
+  it("fica bloqueada até o software ser preenchido, e apagar o software apaga a versão", async () => {
+    const usuario = userEvent.setup();
+    const acao = vi.fn<Acao>(async () => ({ situacao: "inicial", erros: {}, valores: {} }));
+    render(<FormularioProcedimento acao={acao} modo="registrar" opcoes={OPCOES} />);
+    const software = screen.getByLabelText(/^Software/);
+    const versao = screen.getByLabelText(/^Versão do software/);
+
+    expect(versao).toHaveAttribute("readonly");
+    expect(versao).toHaveAttribute("placeholder", "Preencha o software primeiro");
+    await usuario.type(versao, "8.0");
+    expect(versao).toHaveValue("");
+
+    await usuario.type(software, "LandStar 8");
+    expect(versao).not.toHaveAttribute("readonly");
+    await usuario.type(versao, "8.0.1.7");
+    expect(versao).toHaveValue("8.0.1.7");
+
+    // Só espaços contam como vazio.
+    await usuario.clear(software);
+    await usuario.type(software, "  ");
+    expect(versao).toHaveValue("");
+    expect(versao).toHaveAttribute("readonly");
+
+    await salvarEAguardarResposta(usuario, acao);
+    expect(acao.mock.calls[0][1].get("versaoSoftware")).toBe("");
+  });
+
+  it("software digitado antes de a página carregar é lido quando ela fica pronta, e libera a versão", async () => {
+    // Roda antes do formulário ficar pronto: faz o papel de quem digita com a página ainda carregando.
+    function ComSoftwareDigitadoAntes() {
+      useLayoutEffect(() => {
+        (document.getElementById("procedimento-software") as HTMLInputElement).value = "LandStar 8";
+      }, []);
+      return <FormularioProcedimento acao={vi.fn<Acao>()} modo="registrar" opcoes={OPCOES} />;
+    }
+    render(<ComSoftwareDigitadoAntes />);
+
+    await vi.waitFor(() => expect(screen.getByLabelText(/^Versão do software/)).not.toHaveAttribute("readonly"));
+    expect(screen.getByLabelText(/^Software/)).toHaveValue("LandStar 8");
+  });
+
+  it("no Editar, a versão gravada vem liberada junto com o software", async () => {
+    const usuario = userEvent.setup();
+    renderizarEditar();
+    await abrirNtripDoI93(usuario);
+
+    expect(screen.getByLabelText(/^Versão do software/)).toHaveValue("8.0.1.7");
+    expect(screen.getByLabelText(/^Versão do software/)).not.toHaveAttribute("readonly");
+  });
+});
+
+describe("FormularioProcedimento — cadastros que faltam", () => {
+  it("sem categorias de equipamento, avisa e leva ao cadastro em outra aba", () => {
+    render(
+      <FormularioProcedimento
+        acao={vi.fn<Acao>()}
+        modo="registrar"
+        opcoes={{ categoriasEquipamento: [], equipamentos: [] }}
+      />,
+    );
+
+    expect(screen.getByLabelText("Categoria")).toBeDisabled();
+    expect(screen.getByText(/Nenhuma categoria de equipamento cadastrada\./)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Opções → Categorias de equipamento" })).toHaveAttribute(
+      "href",
+      "/admin/opcoes/categorias-equipamento/registrar",
+    );
+    // O Equipamento espera a categoria: o aviso dele só vale depois.
+    expect(screen.queryByText(/Nenhum equipamento/)).not.toBeInTheDocument();
+  });
+
+  it("categoria sem equipamentos avisa só depois de escolhida", async () => {
+    const usuario = userEvent.setup();
+    render(
+      <FormularioProcedimento
+        acao={vi.fn<Acao>()}
+        modo="registrar"
+        opcoes={{ ...OPCOES, categoriasEquipamento: [...OPCOES.categoriasEquipamento, { id: 3, nome: "Nível" }] }}
+      />,
+    );
+
+    await usuario.selectOptions(screen.getByLabelText("Categoria"), "GNSS");
+    expect(screen.queryByText(/Nenhum equipamento/)).not.toBeInTheDocument();
+
+    await usuario.selectOptions(screen.getByLabelText("Categoria"), "Nível");
+    expect(screen.getByLabelText("Equipamento")).toBeDisabled();
+    expect(screen.getByLabelText("Equipamento")).toHaveAccessibleDescription(
+      /Nenhum equipamento cadastrado nesta categoria\./,
+    );
+    expect(screen.getByRole("link", { name: "Opções → Equipamentos" })).toHaveAttribute(
+      "href",
+      "/admin/opcoes/equipamentos/registrar",
+    );
   });
 });
 
