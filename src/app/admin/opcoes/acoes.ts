@@ -16,7 +16,8 @@ import { buscarTabelaOpcao } from "@/lib/tabelasOpcoes";
 import { MENSAGENS, opcaoSelecionada } from "@/lib/validacoes";
 
 // Assunto das páginas de consulta que mostram o nome de cada opção (ex.: o contrato aparece em Templates).
-const ASSUNTO_POR_TABELA: Record<ChaveTabelaOpcao, string> = {
+// null: nenhuma página de consulta mostra a opção (os tipos de serviço só aparecem nas OS, no admin).
+const ASSUNTO_POR_TABELA: Record<ChaveTabelaOpcao, string | null> = {
   "tipos-elemento": MARCADORES_CACHE.elementos,
   "categorias-elemento": MARCADORES_CACHE.elementos,
   softwares: MARCADORES_CACHE.tutoriais,
@@ -26,6 +27,7 @@ const ASSUNTO_POR_TABELA: Record<ChaveTabelaOpcao, string> = {
   "tipos-arquivo": MARCADORES_CACHE.templates,
   "categorias-equipamento": MARCADORES_CACHE.procedimentos,
   equipamentos: MARCADORES_CACHE.procedimentos,
+  "tipos-servico": null,
 };
 
 export async function salvarOpcao(
@@ -76,7 +78,8 @@ export async function salvarOpcao(
   // Atualiza as listas da tela (o select do Editar passa a mostrar o nome novo).
   refresh();
   // Renova na hora as páginas de consulta que mostram essa opção. A chave já foi conferida por buscarTabelaOpcao.
-  updateTag(ASSUNTO_POR_TABELA[chaveTabela as ChaveTabelaOpcao]);
+  const assunto = ASSUNTO_POR_TABELA[chaveTabela as ChaveTabelaOpcao];
+  if (assunto) updateTag(assunto);
   return {
     situacao: "sucesso",
     mensagem: MENSAGENS_SUCESSO[modo],

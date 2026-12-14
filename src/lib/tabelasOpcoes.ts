@@ -13,6 +13,7 @@ import {
   esquemaSoftware,
   esquemaTipoArquivo,
   esquemaTipoElemento,
+  esquemaTipoServico,
 } from "@/lib/validacoes";
 
 export interface OpcaoCadastrada {
@@ -169,6 +170,14 @@ const DEFINICOES_TABELAS_OPCOES: Record<ChaveTabelaOpcao, Omit<TabelaOpcao, "tit
     registrar: (dados) => prisma.equipamento.create({ data: dados }),
     editar: (id, dados) => prisma.equipamento.update({ where: { id }, data: dados }),
   }),
+  "tipos-servico": definirTabela({
+    descricao: "Tipo de serviço da ordem de serviço.",
+    exemplo: "Ex.: Georreferenciamento",
+    esquema: esquemaTipoServico,
+    listar: () => prisma.tipoServico.findMany({ select: SELECAO_OPCAO }),
+    registrar: (dados) => prisma.tipoServico.create({ data: dados }),
+    editar: (id, dados) => prisma.tipoServico.update({ where: { id }, data: dados }),
+  }),
 };
 
 // A chave vem do endereço e do formulário, então pode ser qualquer texto: procurar na lista (e não
@@ -178,7 +187,7 @@ export function buscarTabelaOpcao(chave: string): TabelaOpcao | undefined {
   return item && { ...DEFINICOES_TABELAS_OPCOES[item.chave], titulo: item.titulo };
 }
 
-// Gera as 9 páginas de cada tipo no build (/admin/opcoes/contratos, /admin/opcoes/softwares/registrar...).
+// Gera as páginas de cada tabela no build (/admin/opcoes/contratos, /admin/opcoes/softwares/registrar...).
 export function gerarParametrosTabelasOpcoes() {
   return LISTA_TABELAS_OPCOES.map(({ chave }) => ({ tabela: chave }));
 }

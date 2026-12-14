@@ -10,6 +10,7 @@ export const LISTA_TABELAS_OPCOES = [
   { chave: "tipos-arquivo", titulo: "Tipos de arquivo" },
   { chave: "categorias-equipamento", titulo: "Categorias de equipamento" },
   { chave: "equipamentos", titulo: "Equipamentos" },
+  { chave: "tipos-servico", titulo: "Tipos de serviço" },
 ] as const;
 
 export type ChaveTabelaOpcao = (typeof LISTA_TABELAS_OPCOES)[number]["chave"];

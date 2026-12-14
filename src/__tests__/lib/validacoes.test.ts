@@ -10,6 +10,7 @@ import {
   esquemaSoftware,
   esquemaTemplateMaterial,
   esquemaTipoElemento,
+  esquemaTipoServico,
   esquemaTutorial,
 } from "@/lib/validacoes";
 
@@ -57,6 +58,10 @@ describe("tabelas de opções", () => {
     });
     expect(esquemaContrato.parse({ nome: " smop opo " })).toEqual({ nome: "SMOP OPO", slug: "smop-opo" });
     expect(esquemaSoftware.parse({ nome: "Civil   3D" })).toEqual({ nome: "Civil 3D", slug: "civil-3d" });
+    expect(esquemaTipoServico.parse({ nome: " locação  de obras " })).toEqual({
+      nome: "Locação De Obras",
+      slug: "locacao-de-obras",
+    });
   });
 
   it.each([

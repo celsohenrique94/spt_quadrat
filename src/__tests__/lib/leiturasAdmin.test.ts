@@ -22,6 +22,7 @@ const { prismaSimulado } = vi.hoisted(() => {
       tipoArquivo: modelo(),
       categoriaEquipamento: modelo(),
       equipamento: modelo(),
+      tipoServico: modelo(),
     },
   };
 });
@@ -106,6 +107,7 @@ describe("leituras do painel admin (listas do Editar e dos selects)", () => {
     ["atividades", prismaSimulado.atividade],
     ["tipos-arquivo", prismaSimulado.tipoArquivo],
     ["categorias-equipamento", prismaSimulado.categoriaEquipamento],
+    ["tipos-servico", prismaSimulado.tipoServico],
   ] as const)("Opções %s: em ordem alfabética, sem misturar acentos e maiúsculas", async (chave, modelo) => {
     modelo.findMany.mockResolvedValue([
       { id: 1, nome: "pmc" },

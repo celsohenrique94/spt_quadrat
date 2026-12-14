@@ -19,6 +19,7 @@ const { prismaSimulado, refreshSimulado, updateTagSimulado } = vi.hoisted(() => 
       tipoArquivo: criarModelo(),
       categoriaEquipamento: criarModelo(),
       equipamento: criarModelo(),
+      tipoServico: criarModelo(),
     },
     refreshSimulado: vi.fn(),
     updateTagSimulado: vi.fn(),
@@ -66,6 +67,19 @@ describe("salvarOpcao", () => {
     const estado = await salvarOpcao("contratos", "registrar", ESTADO_INICIAL, formulario({ nome: "ippuc" }));
 
     expect(estado.erros).toEqual({ nome: 'Já existe "IPPUC".' });
+  });
+
+  it("registra o tipo de serviço com o nome em Título e recusa o repetido", async () => {
+    const estado = await salvarOpcao("tipos-servico", "registrar", ESTADO_INICIAL, formulario({ nome: " locação  de obras " }));
+
+    expect(prismaSimulado.tipoServico.create).toHaveBeenCalledWith({
+      data: { nome: "Locação De Obras", slug: "locacao-de-obras" },
+    });
+    expect(estado.situacao).toBe("sucesso");
+
+    prismaSimulado.tipoServico.create.mockRejectedValueOnce(erroDoBanco("P2002"));
+    const repetido = await salvarOpcao("tipos-servico", "registrar", ESTADO_INICIAL, formulario({ nome: "LOCAÇÃO DE OBRAS" }));
+    expect(repetido.erros).toEqual({ nome: 'Já existe "LOCAÇÃO DE OBRAS".' });
   });
 
   it("no Editar, exige a opção escolhida e mostra todos os erros de uma vez", async () => {
@@ -177,6 +191,15 @@ describe("salvarOpcao — páginas de consulta", () => {
 
     expect(estado.situacao).toBe("sucesso");
     expect(updateTagSimulado).toHaveBeenCalledExactlyOnceWith(marcador);
+  });
+
+  // Os tipos de serviço só aparecem nas OS, dentro do admin: nenhuma página de consulta precisa ser renovada.
+  it("salvar um tipo de serviço não renova nenhuma página de consulta, mas atualiza a tela", async () => {
+    const estado = await salvarOpcao("tipos-servico", "registrar", ESTADO_INICIAL, formulario({ nome: "Topografia" }));
+
+    expect(estado.situacao).toBe("sucesso");
+    expect(updateTagSimulado).not.toHaveBeenCalled();
+    expect(refreshSimulado).toHaveBeenCalledOnce();
   });
 
   it("não renova nada quando a gravação não acontece", async () => {

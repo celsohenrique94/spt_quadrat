@@ -94,6 +94,7 @@ export const esquemaContrato = esquemaOpcao(tratarMaiusculas);
 export const esquemaAtividade = esquemaOpcao(tratarTitulo);
 export const esquemaTipoArquivo = esquemaOpcao(tratarMaiusculas);
 export const esquemaCategoriaEquipamento = esquemaOpcao(tratarTitulo);
+export const esquemaTipoServico = esquemaOpcao(tratarTitulo);
 
 export const esquemaCategoriaTutorial = z
   .object({ softwareId: opcaoSelecionada, nome: textoQueGeraSlug(tratarTitulo, 100) })
