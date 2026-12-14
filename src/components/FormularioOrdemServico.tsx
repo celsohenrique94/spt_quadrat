@@ -1,0 +1,310 @@
+"use client";
+
+import { useActionState, useRef, useState, type ReactNode } from "react";
+import {
+  CampoAreaTexto,
+  CampoSelecao,
+  CampoTexto,
+  paraOpcoesSelecao,
+} from "@/components/CampoFormulario";
+import { RodapeFormulario } from "@/components/RodapeFormulario";
+import { cpfCnpjValido, limparCpfCnpj } from "@/lib/cpfCnpj";
+import {
+  ESTADO_INICIAL_FORMULARIO,
+  type EstadoFormulario,
+  type ModoFormulario,
+} from "@/lib/estadoFormulario";
+import type { OpcoesOrdemServico } from "@/lib/leiturasOrdensServico";
+import { calcularDataPrazo, formatarData, lerDataIso, UFS } from "@/lib/ordensServico";
+
+interface DadosCliente {
+  nome: string;
+  contato: string;
+  telefone: string;
+  email: string;
+}
+
+interface PropriedadesFormularioOrdemServico {
+  acao: (estado: EstadoFormulario, formulario: FormData) => Promise<EstadoFormulario>;
+  modo: ModoFormulario;
+  opcoes: OpcoesOrdemServico;
+  // Procura o cliente já cadastrado com o CPF/CNPJ digitado.
+  buscarCliente: (cpfCnpj: string) => Promise<DadosCliente | null>;
+  // Só no Editar: a OS como está gravada (mesmo formato dos valores que a ação devolve).
+  valoresSalvos?: Record<string, string>;
+}
+
+function SecaoFormulario({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <legend className="mb-3 text-base font-semibold text-tinta">{titulo}</legend>
+      {children}
+    </fieldset>
+  );
+}
+
+// Data-limite enquanto a pessoa digita: só aparece com a data e o prazo preenchidos certo.
+function textoDataLimite(dataInicio: string, prazoDias: string) {
+  const prazo = Number(prazoDias.trim());
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dataInicio) || !/^\d+$/.test(prazoDias.trim()) || prazo < 1) return null;
+  const inicio = lerDataIso(dataInicio);
+  if (Number.isNaN(inicio.getTime())) return null;
+  return formatarData(calcularDataPrazo(inicio, prazo));
+}
+
+export function FormularioOrdemServico({
+  acao,
+  modo,
+  opcoes,
+  buscarCliente,
+  valoresSalvos = {},
+}: PropriedadesFormularioOrdemServico) {
+  const [estado, enviar, enviando] = useActionState(acao, ESTADO_INICIAL_FORMULARIO);
+  const erros = estado.situacao === "erro" ? estado.erros : {};
+
+  // Depois de um envio, o React limpa o formulário e o refaz com os valores iniciais: por isso o que
+  // foi digitado volta como valor inicial quando há erro.
+  function valorInicial(campo: string) {
+    return (estado.situacao === "erro" ? estado.valores[campo] : valoresSalvos[campo]) ?? "";
+  }
+
+  // Campos que outra parte da tela também muda: o cliente (preenchido pela busca) e a data e o prazo (data-limite).
+  const [cliente, definirCliente] = useState<DadosCliente>({
+    nome: valoresSalvos.nome ?? "",
+    contato: valoresSalvos.contato ?? "",
+    telefone: valoresSalvos.telefone ?? "",
+    email: valoresSalvos.email ?? "",
+  });
+  const [clienteEncontrado, definirClienteEncontrado] = useState(false);
+  const [dataInicio, definirDataInicio] = useState(valoresSalvos.dataInicio ?? "");
+  const [prazoDias, definirPrazoDias] = useState(valoresSalvos.prazoDias ?? "");
+  // Último documento procurado: sair do campo de novo sem mudar o documento não apaga o que foi editado no cliente.
+  const documentoProcurado = useRef(limparCpfCnpj(valoresSalvos.cpfCnpj ?? ""));
+
+  async function procurarCliente(cpfCnpjDigitado: string) {
+    const documento = limparCpfCnpj(cpfCnpjDigitado);
+    if (documento === documentoProcurado.current) return;
+    documentoProcurado.current = documento;
+    definirClienteEncontrado(false);
+    if (!cpfCnpjValido(documento)) return;
+    const encontrado = await buscarCliente(documento);
+    // A resposta chegou depois de outro documento ser digitado: vale só a busca mais recente.
+    if (!encontrado || documento !== documentoProcurado.current) return;
+    definirCliente(encontrado);
+    definirClienteEncontrado(true);
+  }
+
+  function mudarCliente(campo: keyof DadosCliente) {
+    return (valor: string) => definirCliente((anterior) => ({ ...anterior, [campo]: valor }));
+  }
+
+  const equipamentosMarcados = valorInicial("equipamentos").split(",");
+  const dataLimite = textoDataLimite(dataInicio, prazoDias);
+
+  return (
+    <form
+      action={enviar}
+      noValidate
+      className="flex flex-col p-5 gap-5 bg-superficie border border-linha rounded-lg sm:p-8"
+    >
+      {modo === "editar" && <input type="hidden" name="id" value={valoresSalvos.id} />}
+
+      {/* A chave recria os campos depois de salvar, para mostrar os valores certos. */}
+      <div key={estado.situacao} className="flex flex-col gap-8">
+        <SecaoFormulario titulo="Cliente">
+          <div className="flex flex-col gap-1.5 sm:col-span-2">
+            <CampoTexto
+              id="os-cpf-cnpj"
+              nome="cpfCnpj"
+              rotulo="CPF ou CNPJ"
+              exemplo="Ex.: 529.982.247-25"
+              valorInicial={valorInicial("cpfCnpj")}
+              aoSair={procurarCliente}
+              erro={erros.cpfCnpj}
+            />
+            {clienteEncontrado && (
+              <p aria-live="polite" className="text-sm text-marca">
+                Cliente já cadastrado: os dados foram preenchidos. Se mudar algo, o cadastro dele é atualizado.
+              </p>
+            )}
+          </div>
+          <CampoTexto
+            id="os-nome"
+            nome="nome"
+            rotulo="Nome ou razão social"
+            valor={cliente.nome}
+            aoMudar={mudarCliente("nome")}
+            erro={erros.nome}
+            ocupaLinhaInteira
+          />
+          <CampoTexto
+            id="os-contato"
+            nome="contato"
+            rotulo="Contato"
+            exemplo="Pessoa que acompanha o serviço"
+            opcional
+            valor={cliente.contato}
+            aoMudar={mudarCliente("contato")}
+            erro={erros.contato}
+          />
+          <CampoTexto
+            id="os-telefone"
+            nome="telefone"
+            rotulo="Telefone"
+            exemplo="Ex.: (41) 99999-8888"
+            opcional
+            valor={cliente.telefone}
+            aoMudar={mudarCliente("telefone")}
+            erro={erros.telefone}
+          />
+          <CampoTexto
+            id="os-email"
+            nome="email"
+            rotulo="E-mail"
+            opcional
+            valor={cliente.email}
+            aoMudar={mudarCliente("email")}
+            erro={erros.email}
+            ocupaLinhaInteira
+          />
+        </SecaoFormulario>
+
+        <SecaoFormulario titulo="Local do serviço">
+          <CampoTexto
+            id="os-endereco"
+            nome="endereco"
+            rotulo="Endereço"
+            exemplo="Ex.: Rua XV de Novembro, 100"
+            valorInicial={valorInicial("endereco")}
+            erro={erros.endereco}
+            ocupaLinhaInteira
+          />
+          <CampoTexto
+            id="os-bairro"
+            nome="bairro"
+            rotulo="Bairro / localidade"
+            valorInicial={valorInicial("bairro")}
+            erro={erros.bairro}
+          />
+          <CampoTexto
+            id="os-cidade"
+            nome="cidade"
+            rotulo="Cidade"
+            valorInicial={valorInicial("cidade")}
+            erro={erros.cidade}
+          />
+          <CampoSelecao
+            id="os-uf"
+            nome="uf"
+            rotulo="UF"
+            opcoes={[...UFS]}
+            valorInicial={valorInicial("uf")}
+            erro={erros.uf}
+          />
+          <CampoTexto
+            id="os-cep"
+            nome="cep"
+            rotulo="CEP"
+            exemplo="Ex.: 80020-000"
+            valorInicial={valorInicial("cep")}
+            erro={erros.cep}
+          />
+        </SecaoFormulario>
+
+        <SecaoFormulario titulo="Serviço">
+          <CampoSelecao
+            id="os-tipo-servico"
+            nome="tipoServicoId"
+            rotulo="Tipo de serviço"
+            opcoes={paraOpcoesSelecao(opcoes.tiposServico)}
+            valorInicial={valorInicial("tipoServicoId")}
+            erro={erros.tipoServicoId}
+            ocupaLinhaInteira
+          />
+          <fieldset
+            aria-describedby={erros.equipamentos ? "os-equipamentos-erro" : undefined}
+            className="flex flex-col gap-2 sm:col-span-2"
+          >
+            <legend className="mb-1.5 text-sm font-semibold text-tinta">Equipamentos</legend>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {opcoes.equipamentos.map((equipamento) => (
+                <label key={equipamento.id} className="flex items-center gap-2 text-base text-tinta cursor-pointer">
+                  <input
+                    type="checkbox"
+                    name="equipamentos"
+                    value={equipamento.id}
+                    defaultChecked={equipamentosMarcados.includes(String(equipamento.id))}
+                    className="size-4 accent-marca"
+                  />
+                  {equipamento.nome}
+                </label>
+              ))}
+            </div>
+            {erros.equipamentos && (
+              <p id="os-equipamentos-erro" className="text-sm text-erro">
+                {erros.equipamentos}
+              </p>
+            )}
+          </fieldset>
+          <CampoTexto
+            id="os-equipe"
+            nome="equipe"
+            rotulo="Equipe"
+            exemplo="Ex.: João e Pedro"
+            valorInicial={valorInicial("equipe")}
+            erro={erros.equipe}
+            ocupaLinhaInteira
+          />
+          <CampoTexto
+            id="os-data-inicio"
+            nome="dataInicio"
+            rotulo="Data de início"
+            tipo="date"
+            valor={dataInicio}
+            aoMudar={definirDataInicio}
+            erro={erros.dataInicio}
+          />
+          <div className="flex flex-col gap-1.5">
+            <CampoTexto
+              id="os-prazo"
+              nome="prazoDias"
+              rotulo="Prazo (dias corridos)"
+              exemplo="Ex.: 20"
+              valor={prazoDias}
+              aoMudar={definirPrazoDias}
+              erro={erros.prazoDias}
+            />
+            {dataLimite && (
+              <p aria-live="polite" className="text-sm text-suave">
+                Data-limite: <strong className="font-semibold text-tinta">{dataLimite}</strong>
+              </p>
+            )}
+          </div>
+        </SecaoFormulario>
+
+        <SecaoFormulario titulo="Descrição e observação">
+          <CampoAreaTexto
+            id="os-descricao"
+            nome="descricao"
+            rotulo="Descrição"
+            exemplo="O que deve ser feito no serviço."
+            valorInicial={valorInicial("descricao")}
+            erro={erros.descricao}
+            ocupaLinhaInteira
+          />
+          <CampoAreaTexto
+            id="os-observacao"
+            nome="observacao"
+            rotulo="Observação"
+            opcional
+            valorInicial={valorInicial("observacao")}
+            erro={erros.observacao}
+            ocupaLinhaInteira
+          />
+        </SecaoFormulario>
+      </div>
+
+      <RodapeFormulario estado={estado} enviando={enviando} />
+    </form>
+  );
+}

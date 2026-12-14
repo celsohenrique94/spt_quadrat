@@ -2,7 +2,9 @@
 
 import { auth } from "@clerk/nextjs/server";
 import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
 import type { Prisma } from "@/generated/prisma/client";
+import { cpfCnpjValido, limparCpfCnpj } from "@/lib/cpfCnpj";
 import { CODIGOS_PRISMA, codigoErroPrisma, constraintRecusada } from "@/lib/errosBanco";
 import {
   MENSAGENS_FALHA,
@@ -11,7 +13,7 @@ import {
   type EstadoFormulario,
   type ModoFormulario,
 } from "@/lib/estadoFormulario";
-import { montarCopiaFinal } from "@/lib/ordensServico";
+import { formatarTelefone, montarCopiaFinal } from "@/lib/ordensServico";
 import { prisma } from "@/lib/prisma";
 import {
   MENSAGENS,
@@ -155,11 +157,30 @@ export async function salvarOrdemServico(
 
   // Atualiza as listas da tela.
   refresh();
+  // Fora do try: o redirect funciona lançando um aviso para o Next, que o catch engoliria.
+  if (modo === "registrar") redirect(`/admin/ordens-servico/${numero}`);
+  return { situacao: "sucesso", mensagem: MENSAGENS_SUCESSO.editar, erros: {}, valores };
+}
+
+// ---------- Cliente já cadastrado ----------
+
+// Só lê: ao digitar o CPF/CNPJ no formulário, preenche os dados do cliente que já existe. null: documento
+// inválido, cliente novo ou sessão encerrada.
+export async function buscarClientePorCpfCnpj(cpfCnpjDigitado: string) {
+  const { userId } = await auth();
+  if (!userId) return null;
+  const cpfCnpj = limparCpfCnpj(String(cpfCnpjDigitado));
+  if (!cpfCnpjValido(cpfCnpj)) return null;
+  const cliente = await prisma.cliente.findUnique({
+    where: { cpfCnpj },
+    select: { nome: true, contato: true, telefone: true, email: true },
+  });
+  if (!cliente) return null;
   return {
-    situacao: "sucesso",
-    mensagem: modo === "registrar" ? `${MENSAGENS_SUCESSO.registrar} OS nº ${numero}.` : MENSAGENS_SUCESSO.editar,
-    erros: {},
-    valores: modo === "registrar" ? {} : valores,
+    nome: cliente.nome,
+    contato: cliente.contato ?? "",
+    telefone: cliente.telefone ? formatarTelefone(cliente.telefone) : "",
+    email: cliente.email ?? "",
   };
 }
 

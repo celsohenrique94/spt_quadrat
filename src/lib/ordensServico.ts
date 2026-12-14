@@ -43,6 +43,40 @@ export function calcularDataPrazo(dataInicio: Date, prazoDias: number) {
   return dataPrazo;
 }
 
+// Quantos dias antes ou depois do prazo o serviço terminou.
+export function compararComPrazo(tempoServicoDias: number, prazoDias: number) {
+  const diferenca = prazoDias - tempoServicoDias;
+  if (diferenca === 0) return "no prazo";
+  const dias = Math.abs(diferenca) === 1 ? "1 dia" : `${Math.abs(diferenca)} dias`;
+  return diferenca > 0 ? `${dias} antes do prazo` : `${dias} depois do prazo`;
+}
+
+// ---------- Formatação para a tela (o banco guarda só números e letras) ----------
+
+export function formatarCpfCnpj(documento: string) {
+  if (documento.length === 11) return documento.replace(/^(.{3})(.{3})(.{3})(.{2})$/, "$1.$2.$3-$4");
+  if (documento.length === 14) return documento.replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/, "$1.$2.$3/$4-$5");
+  return documento;
+}
+
+export function formatarTelefone(telefone: string) {
+  return telefone.replace(/^(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3");
+}
+
+export function formatarCep(cep: string) {
+  return cep.replace(/^(\d{5})(\d{3})$/, "$1-$2");
+}
+
+// As datas da OS são só o dia, guardado à meia-noite em UTC: o fuso de quem vê não pode mudar o dia.
+export function formatarData(data: Date) {
+  return data.toLocaleDateString("pt-BR", { timeZone: "UTC" });
+}
+
+// "AAAA-MM-DD" (campo de data do navegador e cópia final) → data à meia-noite em UTC.
+export function lerDataIso(texto: string) {
+  return new Date(`${texto}T00:00:00Z`);
+}
+
 // ---------- Cópia final (coluna JSONB) ----------
 
 export const esquemaCopiaFinal = z.object({

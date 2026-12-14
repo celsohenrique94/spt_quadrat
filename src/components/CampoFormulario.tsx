@@ -53,12 +53,14 @@ function classesContainer(ocupaLinhaInteira?: boolean) {
 }
 
 interface PropriedadesCampoTexto extends PropriedadesBaseCampo, PropriedadesGravacao {
-  tipo?: "text" | "url";
+  tipo?: "text" | "url" | "date";
   exemplo?: string;
   valorInicial?: string;
   // Texto controlado: quando outra parte da tela também muda o valor (ex.: o envio de imagem).
   valor?: string;
   aoMudar?: (valor: string) => void;
+  // Ao sair do campo (ex.: buscar o cliente pelo CPF/CNPJ digitado).
+  aoSair?: (valor: string) => void;
 }
 
 export function CampoTexto({
@@ -69,6 +71,7 @@ export function CampoTexto({
   valorInicial,
   valor,
   aoMudar,
+  aoSair,
   ...propriedades
 }: PropriedadesCampoTexto) {
   return (
@@ -82,6 +85,7 @@ export function CampoTexto({
         defaultValue={valor === undefined ? valorInicial : undefined}
         value={valor}
         onChange={aoMudar && ((evento) => aoMudar(evento.target.value))}
+        onBlur={aoSair && ((evento) => aoSair(evento.target.value))}
         required={!propriedades.opcional}
         className={`${CLASSES_ENTRADA} ${erro ? CLASSES_COM_ERRO : ""}`}
         {...propriedadesAcessibilidadeErro(propriedades.id, erro)}

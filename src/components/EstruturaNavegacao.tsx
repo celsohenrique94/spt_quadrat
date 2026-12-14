@@ -51,6 +51,7 @@ const GRUPOS_ADMIN: GrupoBarraLateral[] = [
       { rotulo: "Procedimentos", caminho: "/admin/procedimentos" },
       { rotulo: "Tutoriais", caminho: "/admin/tutoriais" },
       { rotulo: "Templates", caminho: "/admin/templates" },
+      { rotulo: "Ordens de serviço", caminho: "/admin/ordens-servico" },
     ],
   },
   {

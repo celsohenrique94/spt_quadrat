@@ -1,11 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "@/generated/prisma/client";
-import { cancelarOrdemServico, concluirOrdemServico, salvarOrdemServico } from "@/app/admin/ordens-servico/acoes";
+import {
+  buscarClientePorCpfCnpj,
+  cancelarOrdemServico,
+  concluirOrdemServico,
+  salvarOrdemServico,
+} from "@/app/admin/ordens-servico/acoes";
 import { ESTADO_INICIAL_FORMULARIO as ESTADO_INICIAL, MENSAGENS_FALHA } from "@/lib/estadoFormulario";
 import { MENSAGENS } from "@/lib/validacoes";
 import { sairDoLogin } from "@/__tests__/loginSimulado";
 
-const { transacaoSimulada, prismaSimulado, refreshSimulado, updateTagSimulado } = vi.hoisted(() => {
+const { transacaoSimulada, prismaSimulado, refreshSimulado, updateTagSimulado, redirectSimulado } = vi.hoisted(() => {
   const transacaoSimulada = {
     cliente: { upsert: vi.fn() },
     endereco: { upsert: vi.fn() },
@@ -14,14 +19,22 @@ const { transacaoSimulada, prismaSimulado, refreshSimulado, updateTagSimulado } 
   return {
     transacaoSimulada,
     // A transação roda a função com o cliente simulado; se ela lançar erro, o erro sai do $transaction.
-    prismaSimulado: { $transaction: vi.fn((funcao: (transacao: typeof transacaoSimulada) => unknown) => funcao(transacaoSimulada)) },
+    prismaSimulado: {
+      $transaction: vi.fn((funcao: (transacao: typeof transacaoSimulada) => unknown) => funcao(transacaoSimulada)),
+      cliente: { findUnique: vi.fn() },
+    },
     refreshSimulado: vi.fn(),
     updateTagSimulado: vi.fn(),
+    // Como o de verdade, o redirect interrompe a ação lançando um aviso.
+    redirectSimulado: vi.fn((caminho: string) => {
+      throw new Error(`redirect para ${caminho}`);
+    }),
   };
 });
 
 vi.mock("@/lib/prisma", () => ({ prisma: prismaSimulado }));
 vi.mock("next/cache", () => ({ refresh: refreshSimulado, updateTag: updateTagSimulado }));
+vi.mock("next/navigation", () => ({ redirect: redirectSimulado }));
 
 const ORDEM_DIGITADA = {
   cpfCnpj: "529.982.247-25",
@@ -77,8 +90,10 @@ beforeEach(() => {
 });
 
 describe("salvarOrdemServico — registrar", () => {
-  it("grava cliente, endereço, OS e equipamentos numa transação e mostra o número da OS", async () => {
-    const estado = await salvarOrdemServico("registrar", ESTADO_INICIAL, formulario(ORDEM_DIGITADA));
+  it("grava cliente, endereço, OS e equipamentos numa transação e abre a página da OS nova", async () => {
+    await expect(salvarOrdemServico("registrar", ESTADO_INICIAL, formulario(ORDEM_DIGITADA))).rejects.toThrow(
+      "redirect para /admin/ordens-servico/37",
+    );
 
     expect(prismaSimulado.$transaction).toHaveBeenCalledOnce();
     // O cliente é achado pelo CPF/CNPJ; os outros dados são atualizados se ele já existir.
@@ -109,7 +124,7 @@ describe("salvarOrdemServico — registrar", () => {
       },
       select: { id: true },
     });
-    expect(estado).toEqual({ situacao: "sucesso", mensagem: "Registro concluído. OS nº 37.", erros: {}, valores: {} });
+    expect(redirectSimulado).toHaveBeenCalledOnce();
     expect(refreshSimulado).toHaveBeenCalledOnce();
     // As OS não aparecem em nenhuma página de consulta.
     expect(updateTagSimulado).not.toHaveBeenCalled();
@@ -179,6 +194,8 @@ describe("salvarOrdemServico — editar", () => {
       data: { ...DADOS_ORDEM, equipamentos: { deleteMany: {}, create: [{ categoriaEquipamentoId: 1 }] } },
     });
     expect(transacaoSimulada.ordemServico.create).not.toHaveBeenCalled();
+    // A edição continua na mesma tela.
+    expect(redirectSimulado).not.toHaveBeenCalled();
     expect(estado).toEqual({
       situacao: "sucesso",
       mensagem: "Edição concluída.",
@@ -339,6 +356,44 @@ describe("cancelarOrdemServico", () => {
 
     expect(estado.erros).toEqual({ numeroConfirmado: MENSAGENS.preencha });
     expect(prismaSimulado.$transaction).not.toHaveBeenCalled();
+  });
+});
+
+describe("buscarClientePorCpfCnpj", () => {
+  it("devolve os dados do cliente já cadastrado, com o telefone formatado e os vazios como texto vazio", async () => {
+    prismaSimulado.cliente.findUnique.mockResolvedValueOnce({
+      nome: "João da Silva",
+      contato: null,
+      telefone: "41999998888",
+      email: null,
+    });
+
+    const cliente = await buscarClientePorCpfCnpj("529.982.247-25");
+
+    expect(prismaSimulado.cliente.findUnique).toHaveBeenCalledWith({
+      where: { cpfCnpj: "52998224725" },
+      select: { nome: true, contato: true, telefone: true, email: true },
+    });
+    expect(cliente).toEqual({ nome: "João da Silva", contato: "", telefone: "(41) 99999-8888", email: "" });
+  });
+
+  it("cliente novo: devolve null", async () => {
+    prismaSimulado.cliente.findUnique.mockResolvedValueOnce(null);
+
+    expect(await buscarClientePorCpfCnpj("52998224725")).toBeNull();
+  });
+
+  it("documento inválido não consulta o banco", async () => {
+    expect(await buscarClientePorCpfCnpj("529.982.247-24")).toBeNull();
+    expect(await buscarClientePorCpfCnpj("")).toBeNull();
+    expect(prismaSimulado.cliente.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("sem login não consulta o banco", async () => {
+    sairDoLogin();
+
+    expect(await buscarClientePorCpfCnpj("52998224725")).toBeNull();
+    expect(prismaSimulado.cliente.findUnique).not.toHaveBeenCalled();
   });
 });
 

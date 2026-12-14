@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   calcularDataPrazo,
+  compararComPrazo,
+  formatarCep,
+  formatarCpfCnpj,
+  formatarData,
+  formatarTelefone,
   lerCopiaFinal,
+  lerDataIso,
   montarCopiaFinal,
   montarEnderecoPadronizado,
   ROTULOS_SITUACAO,
@@ -124,5 +130,39 @@ describe("lerCopiaFinal", () => {
     ["vazia", null],
   ])("devolve null para cópia %s, em vez de quebrar a tela", (_caso, copia) => {
     expect(lerCopiaFinal(copia)).toBeNull();
+  });
+});
+
+describe("compararComPrazo", () => {
+  it("diz quantos dias antes ou depois do prazo, no singular e no plural", () => {
+    expect(compararComPrazo(15, 20)).toBe("5 dias antes do prazo");
+    expect(compararComPrazo(19, 20)).toBe("1 dia antes do prazo");
+    expect(compararComPrazo(20, 20)).toBe("no prazo");
+    expect(compararComPrazo(21, 20)).toBe("1 dia depois do prazo");
+    expect(compararComPrazo(30, 20)).toBe("10 dias depois do prazo");
+  });
+});
+
+describe("formatação para a tela", () => {
+  it("CPF, CNPJ numérico e CNPJ alfanumérico", () => {
+    expect(formatarCpfCnpj("52998224725")).toBe("529.982.247-25");
+    expect(formatarCpfCnpj("11222333000181")).toBe("11.222.333/0001-81");
+    expect(formatarCpfCnpj("12ABC34501DE35")).toBe("12.ABC.345/01DE-35");
+    // Tamanho inesperado aparece como está, sem esconder nada.
+    expect(formatarCpfCnpj("123")).toBe("123");
+  });
+
+  it("telefone fixo (10 números) e celular (11 números)", () => {
+    expect(formatarTelefone("4133334444")).toBe("(41) 3333-4444");
+    expect(formatarTelefone("41999998888")).toBe("(41) 99999-8888");
+  });
+
+  it("CEP", () => {
+    expect(formatarCep("80020000")).toBe("80020-000");
+  });
+
+  it("a data não muda de dia por causa do fuso de quem vê", () => {
+    expect(formatarData(lerDataIso("2026-12-14"))).toBe("14/12/2026");
+    expect(formatarData(lerDataIso("2027-01-01"))).toBe("01/01/2027");
   });
 });

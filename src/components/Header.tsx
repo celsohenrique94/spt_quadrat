@@ -26,7 +26,7 @@ export function Header({
   aoNavegar,
 }: PropriedadesHeader) {
   return (
-    <header className="sticky top-0 z-40 h-15 bg-fundo border-b border-linha">
+    <header className="sticky top-0 z-40 h-15 bg-fundo border-b border-linha print:hidden">
       {/* Mesma largura máxima do conteúdo; lg:pl-6 alinha o logo ao texto da barra lateral e lg:pr-12 à borda direita da página. */}
       <div className="flex items-center w-full max-w-[1320px] h-full mx-auto px-4 gap-3 sm:px-8 lg:pr-12 lg:pl-6">
         <button

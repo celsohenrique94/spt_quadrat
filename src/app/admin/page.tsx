@@ -32,6 +32,12 @@ const CADASTROS_ADMIN: CadastroAdmin[] = [
       "Arquivos .DWT e materiais organizados por contrato, atividade e versão.",
     caminho: "/admin/templates",
   },
+  {
+    nome: "Ordens de Serviço",
+    resumo:
+      "Registro, acompanhamento e impressão das ordens de serviço dos clientes.",
+    caminho: "/admin/ordens-servico",
+  },
 ];
 
 export default function AdminPage() {

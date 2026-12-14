@@ -40,7 +40,7 @@ export function BarraLateral({ grupos, aberta, aoSelecionar }: PropriedadesBarra
     <nav
       id={ID_BARRA_LATERAL}
       aria-label="Navegação principal"
-      className={`fixed top-15 bottom-0 left-0 z-35 flex flex-col w-[min(300px,86vw)] px-3 py-5 gap-6 overflow-y-auto bg-fundo border-r border-linha transition-[translate,visibility] duration-200 motion-reduce:transition-none lg:sticky lg:bottom-auto lg:z-auto lg:self-start lg:w-auto lg:h-[calc(100dvh-60px)] lg:visible lg:translate-x-0 ${
+      className={`fixed top-15 bottom-0 left-0 z-35 flex flex-col w-[min(300px,86vw)] px-3 py-5 gap-6 overflow-y-auto bg-fundo border-r border-linha transition-[translate,visibility] duration-200 motion-reduce:transition-none lg:sticky lg:bottom-auto lg:z-auto lg:self-start lg:w-auto lg:h-[calc(100dvh-60px)] lg:visible lg:translate-x-0 print:hidden ${
         aberta ? "visible translate-x-0" : "invisible -translate-x-full"
       }`}
     >
