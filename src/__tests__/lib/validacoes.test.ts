@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { ZodType } from "zod";
 import {
   MENSAGENS,
+  esquemaCancelamento,
   esquemaCategoriaTutorial,
+  esquemaConclusao,
   esquemaContrato,
   esquemaElementoCampo,
+  esquemaOrdemServico,
   esquemaPassos,
   esquemaRepresentacaoDesenho,
   esquemaSoftware,
@@ -195,5 +198,154 @@ describe("tutorial completo", () => {
       descricao: MENSAGENS.preencha,
       passos: MENSAGENS.semPassos,
     });
+  });
+});
+
+// O formulário da OS como o navegador o manda: tudo em texto, equipamentos como lista.
+const ORDEM_SERVICO_VALIDA = {
+  cpfCnpj: " 529.982.247-25 ",
+  nome: " João  da Silva ",
+  contato: "",
+  telefone: "(41) 99999-8888",
+  email: " Joao@Email.COM ",
+  endereco: "Rua São Bento,  100",
+  bairro: "Colônia Murici",
+  cidade: "São José dos Pinhais",
+  uf: "pr",
+  cep: "83005-000",
+  tipoServicoId: "2",
+  equipamentos: ["4", "1", "4"],
+  equipe: "João e Pedro",
+  dataInicio: "2026-12-14",
+  prazoDias: "20",
+  descricao: "  Levantamento planialtimétrico do lote 4.\n\nEntregar em DWG.  ",
+  observacao: "   ",
+};
+
+describe("ordem de serviço", () => {
+  it("trata cada campo e separa o que vai para cada tabela", () => {
+    expect(esquemaOrdemServico.parse(ORDEM_SERVICO_VALIDA)).toEqual({
+      cliente: {
+        cpfCnpj: "52998224725",
+        nome: "João da Silva",
+        contato: null,
+        telefone: "41999998888",
+        email: "joao@email.com",
+      },
+      endereco: {
+        endereco: "Rua São Bento, 100",
+        bairro: "Colônia Murici",
+        cidade: "São José dos Pinhais",
+        uf: "PR",
+        cep: "83005000",
+        enderecoPadronizado: "rua sao bento, 100|colonia murici|sao jose dos pinhais|pr|83005000",
+      },
+      ordem: {
+        tipoServicoId: 2,
+        equipe: "João e Pedro",
+        dataInicio: new Date("2026-12-14T00:00:00Z"),
+        prazoDias: 20,
+        descricao: "Levantamento planialtimétrico do lote 4.\n\nEntregar em DWG.",
+        observacao: null,
+      },
+      // Equipamento marcado duas vezes entra uma vez só.
+      equipamentos: [4, 1],
+    });
+  });
+
+  it("aceita CNPJ alfanumérico e telefone fixo", () => {
+    const resultado = esquemaOrdemServico.parse({ ...ORDEM_SERVICO_VALIDA, cpfCnpj: "12.abc.345/01de-35", telefone: "41 3333-4444" });
+    expect(resultado.cliente.cpfCnpj).toBe("12ABC34501DE35");
+    expect(resultado.cliente.telefone).toBe("4133334444");
+  });
+
+  it("mostra todos os erros de uma vez, um por campo", () => {
+    const vazio = Object.fromEntries(Object.keys(ORDEM_SERVICO_VALIDA).map((campo) => [campo, ""]));
+    expect(primeiraMensagemPorCampo(esquemaOrdemServico, { ...vazio, equipamentos: [] })).toEqual({
+      cpfCnpj: MENSAGENS.preencha,
+      nome: MENSAGENS.preencha,
+      endereco: MENSAGENS.preencha,
+      bairro: MENSAGENS.preencha,
+      cidade: MENSAGENS.preencha,
+      uf: MENSAGENS.selecione,
+      cep: MENSAGENS.preencha,
+      tipoServicoId: MENSAGENS.selecione,
+      equipamentos: MENSAGENS.semEquipamentos,
+      equipe: MENSAGENS.preencha,
+      dataInicio: MENSAGENS.preencha,
+      prazoDias: MENSAGENS.preencha,
+      descricao: MENSAGENS.preencha,
+    });
+  });
+
+  it("aceita os opcionais em branco ou ausentes", () => {
+    const resultado = esquemaOrdemServico.parse({ ...ORDEM_SERVICO_VALIDA, contato: undefined, telefone: "", email: "  " });
+    expect(resultado.cliente).toMatchObject({ contato: null, telefone: null, email: null });
+  });
+
+  it.each([
+    ["cpfCnpj", "529.982.247-26", MENSAGENS.cpfCnpjInvalido],
+    ["cpfCnpj", "111.111.111-11", MENSAGENS.cpfCnpjInvalido],
+    ["telefone", "99999-8888", MENSAGENS.telefoneInvalido],
+    ["telefone", "(41) 99999-88889", MENSAGENS.telefoneInvalido],
+    ["telefone", "não tenho", MENSAGENS.telefoneInvalido],
+    ["email", "joao@", MENSAGENS.emailInvalido],
+    ["email", "joao.email.com", MENSAGENS.emailInvalido],
+    ["uf", "XX", MENSAGENS.selecione],
+    ["uf", "Paraná", MENSAGENS.selecione],
+    ["cep", "83005-00", MENSAGENS.cepInvalido],
+    ["cep", "sem cep", MENSAGENS.cepInvalido],
+    ["dataInicio", "2026-02-30", MENSAGENS.dataInvalida],
+    ["dataInicio", "14/12/2026", MENSAGENS.dataInvalida],
+    ["prazoDias", "0", MENSAGENS.diasInvalidos],
+    ["prazoDias", "-5", MENSAGENS.diasInvalidos],
+    ["prazoDias", "2.5", MENSAGENS.diasInvalidos],
+    ["prazoDias", "vinte", MENSAGENS.diasInvalidos],
+    ["prazoDias", "40000", MENSAGENS.diasInvalidos],
+    ["nome", "a".repeat(101), MENSAGENS.maximo(100)],
+    ["equipe", "a".repeat(151), MENSAGENS.maximo(150)],
+    ["bairro", "a".repeat(51), MENSAGENS.maximo(50)],
+  ])("recusa %s = %j com a mensagem certa", (campo, valor, mensagem) => {
+    expect(primeiraMensagemPorCampo(esquemaOrdemServico, { ...ORDEM_SERVICO_VALIDA, [campo]: valor })).toEqual({
+      [campo]: mensagem,
+    });
+  });
+
+  it("aceita o 29 de fevereiro só em ano bissexto", () => {
+    expect(esquemaOrdemServico.safeParse({ ...ORDEM_SERVICO_VALIDA, dataInicio: "2028-02-29" }).success).toBe(true);
+    expect(esquemaOrdemServico.safeParse({ ...ORDEM_SERVICO_VALIDA, dataInicio: "2027-02-29" }).success).toBe(false);
+  });
+
+  it("recusa equipamento sem nenhum marcado ou com valor que não é opção", () => {
+    expect(primeiraMensagemPorCampo(esquemaOrdemServico, { ...ORDEM_SERVICO_VALIDA, equipamentos: undefined })).toEqual({
+      equipamentos: MENSAGENS.semEquipamentos,
+    });
+    expect(esquemaOrdemServico.safeParse({ ...ORDEM_SERVICO_VALIDA, equipamentos: ["abc"] }).success).toBe(false);
+  });
+});
+
+describe("concluir e cancelar a OS", () => {
+  it("concluir exige o número da OS e o tempo de serviço", () => {
+    expect(esquemaConclusao(37).parse({ numeroConfirmado: " 37 ", tempoServicoDias: "15" })).toEqual({
+      numeroConfirmado: "37",
+      tempoServicoDias: 15,
+    });
+    expect(primeiraMensagemPorCampo(esquemaConclusao(37), { numeroConfirmado: "", tempoServicoDias: "" })).toEqual({
+      numeroConfirmado: MENSAGENS.preencha,
+      tempoServicoDias: MENSAGENS.preencha,
+    });
+    expect(primeiraMensagemPorCampo(esquemaConclusao(37), { numeroConfirmado: "37", tempoServicoDias: "0" })).toEqual({
+      tempoServicoDias: MENSAGENS.diasInvalidos,
+    });
+  });
+
+  it.each(["36", "370", "3 7", "#37", "37a"])("recusa o número %j digitado para a OS 37", (numero) => {
+    expect(primeiraMensagemPorCampo(esquemaCancelamento(37), { numeroConfirmado: numero })).toEqual({
+      numeroConfirmado: MENSAGENS.numeroNaoConfere,
+    });
+  });
+
+  it("cancelar aceita o número com zeros à esquerda e não pede tempo de serviço", () => {
+    expect(esquemaCancelamento(37).parse({ numeroConfirmado: "037" })).toEqual({ numeroConfirmado: "037" });
   });
 });

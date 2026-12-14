@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { cpfCnpjValido, limparCpfCnpj } from "@/lib/cpfCnpj";
+import { montarEnderecoPadronizado, UFS } from "@/lib/ordensServico";
 import {
   gerarSlug,
   tratarLimpeza,
@@ -19,6 +21,14 @@ export const MENSAGENS = {
   semLetraOuNumero: "Use pelo menos uma letra ou número.",
   maximo: (limite: number) => `Use no máximo ${limite} caracteres.`,
   jaExiste: (nome: string) => `Já existe "${nome}".`,
+  cpfCnpjInvalido: "Informe um CPF ou CNPJ válido.",
+  telefoneInvalido: "Informe o telefone com DDD (10 ou 11 números).",
+  emailInvalido: "Informe um e-mail válido.",
+  cepInvalido: "Informe o CEP com 8 números.",
+  dataInvalida: "Informe uma data válida.",
+  diasInvalidos: "Informe um número inteiro de dias, maior que zero.",
+  semEquipamentos: "Marque pelo menos um equipamento.",
+  numeroNaoConfere: "O número digitado não é o desta OS.",
 };
 
 // A tela mostra uma mensagem por campo: fica a primeira encontrada.
@@ -30,7 +40,7 @@ export function errosPorCampo(erro: z.ZodError) {
   return erros;
 }
 
-// Os ids do banco são SMALLINT.
+// Os ids e as quantidades de dias do banco são SMALLINT.
 const MAIOR_ID = 32767;
 
 type Tratamento = (texto: string) => string;
@@ -179,3 +189,127 @@ export const esquemaTemplateMaterial = z
     observacao: textoOpcional(tratarSoAsPontas),
   })
   .transform((dados) => ({ ...dados, slug: gerarSlug(dados.titulo) }));
+
+// ---------- Ordens de serviço ----------
+
+// Números digitados com pontuação ("83005-000", "(41) 99999-8888") são gravados só com os números.
+function somenteNumeros(texto: string) {
+  return texto.replace(/\D/g, "");
+}
+
+const cpfCnpj = z
+  .string({ error: MENSAGENS.preencha })
+  .trim()
+  .min(1, MENSAGENS.preencha)
+  .transform(limparCpfCnpj)
+  .refine(cpfCnpjValido, MENSAGENS.cpfCnpjInvalido);
+
+const telefoneOpcional = z
+  .string()
+  .nullish()
+  .transform((texto) => texto?.trim() || null)
+  .pipe(
+    z
+      .string()
+      .transform(somenteNumeros)
+      .pipe(z.string().regex(/^\d{10,11}$/, MENSAGENS.telefoneInvalido))
+      .nullable(),
+  );
+
+const emailOpcional = z
+  .string()
+  .nullish()
+  .transform((texto) => texto?.trim().toLowerCase() || null)
+  .pipe(z.email({ error: MENSAGENS.emailInvalido }).max(254, MENSAGENS.maximo(254)).nullable());
+
+const uf = z
+  .string({ error: MENSAGENS.selecione })
+  .transform((texto) => texto.trim().toUpperCase())
+  .refine((sigla) => (UFS as readonly string[]).includes(sigla), MENSAGENS.selecione);
+
+const cep = z
+  .string({ error: MENSAGENS.preencha })
+  .trim()
+  .min(1, MENSAGENS.preencha)
+  .transform(somenteNumeros)
+  .pipe(z.string().regex(/^\d{8}$/, MENSAGENS.cepInvalido));
+
+// O campo de data do navegador manda "AAAA-MM-DD". O banco guarda só a data (DATE): meia-noite em UTC evita que o
+// fuso horário mude o dia.
+const data = z
+  .string({ error: MENSAGENS.preencha })
+  .trim()
+  .min(1, MENSAGENS.preencha)
+  .pipe(z.iso.date({ error: MENSAGENS.dataInvalida }))
+  .transform((texto) => new Date(`${texto}T00:00:00Z`));
+
+// Dias corridos (contando fins de semana): prazo e tempo de serviço.
+const dias = z
+  .string({ error: MENSAGENS.preencha })
+  .trim()
+  .min(1, MENSAGENS.preencha)
+  .regex(/^\d+$/, MENSAGENS.diasInvalidos)
+  .transform(Number)
+  .pipe(z.number().min(1, MENSAGENS.diasInvalidos).max(MAIOR_ID, MENSAGENS.diasInvalidos));
+
+// Caixinhas de marcar: o formulário manda um valor por equipamento marcado.
+const equipamentos = z
+  .array(opcaoSelecionada, { error: MENSAGENS.semEquipamentos })
+  .min(1, MENSAGENS.semEquipamentos)
+  .transform((ids) => [...new Set(ids)]);
+
+// Formulário único da OS. Os campos chegam lado a lado e saem separados no que vai para cada tabela; o endereço
+// padronizado (usado para não cadastrar o mesmo endereço duas vezes) é montado aqui.
+export const esquemaOrdemServico = z
+  .object({
+    cpfCnpj,
+    nome: textoObrigatorio(tratarLimpeza, 100),
+    contato: textoOpcional(tratarLimpeza, 100),
+    telefone: telefoneOpcional,
+    email: emailOpcional,
+    endereco: textoObrigatorio(tratarLimpeza, 100),
+    bairro: textoObrigatorio(tratarLimpeza, 50),
+    cidade: textoObrigatorio(tratarLimpeza, 100),
+    uf,
+    cep,
+    tipoServicoId: opcaoSelecionada,
+    equipamentos,
+    equipe: textoObrigatorio(tratarLimpeza, 150),
+    dataInicio: data,
+    prazoDias: dias,
+    descricao: textoObrigatorio(tratarSoAsPontas),
+    observacao: textoOpcional(tratarSoAsPontas),
+  })
+  .transform((dados) => {
+    const endereco = { endereco: dados.endereco, bairro: dados.bairro, cidade: dados.cidade, uf: dados.uf, cep: dados.cep };
+    return {
+      cliente: { cpfCnpj: dados.cpfCnpj, nome: dados.nome, contato: dados.contato, telefone: dados.telefone, email: dados.email },
+      endereco: { ...endereco, enderecoPadronizado: montarEnderecoPadronizado(endereco) },
+      ordem: {
+        tipoServicoId: dados.tipoServicoId,
+        equipe: dados.equipe,
+        dataInicio: dados.dataInicio,
+        prazoDias: dados.prazoDias,
+        descricao: dados.descricao,
+        observacao: dados.observacao,
+      },
+      equipamentos: dados.equipamentos,
+    };
+  });
+
+// Concluir e cancelar travam a OS para sempre: quem confirma digita o número dela.
+function numeroDaOrdem(numero: number) {
+  return z
+    .string({ error: MENSAGENS.preencha })
+    .trim()
+    .min(1, MENSAGENS.preencha)
+    .refine((texto) => /^\d+$/.test(texto) && Number(texto) === numero, MENSAGENS.numeroNaoConfere);
+}
+
+export function esquemaConclusao(numero: number) {
+  return z.object({ numeroConfirmado: numeroDaOrdem(numero), tempoServicoDias: dias });
+}
+
+export function esquemaCancelamento(numero: number) {
+  return z.object({ numeroConfirmado: numeroDaOrdem(numero) });
+}
