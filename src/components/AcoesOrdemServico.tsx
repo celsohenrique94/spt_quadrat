@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useActionState, useRef, useState } from "react";
 import { CampoTexto } from "@/components/CampoFormulario";
-import { ESTADO_INICIAL_FORMULARIO, type EstadoFormulario } from "@/lib/estadoFormulario";
+import { ESTADO_INICIAL_FORMULARIO, MENSAGENS_FALHA, type EstadoFormulario } from "@/lib/estadoFormulario";
 
 type AcaoFinalizacao = (estado: EstadoFormulario, formulario: FormData) => Promise<EstadoFormulario>;
 
@@ -43,6 +44,7 @@ function ConfirmacaoFinalizacao({ numero, tipo, acao }: PropriedadesConfirmacao)
   const [estado, enviar, enviando] = useActionState(acao, ESTADO_INICIAL_FORMULARIO);
   const [numeroDigitado, definirNumeroDigitado] = useState("");
   const janela = useRef<HTMLDialogElement>(null);
+  const roteador = useRouter();
   const textos = TEXTOS_FINALIZACAO[tipo];
   const numeroConfere = numeroDigitado.trim() === String(numero);
   const erros = estado.situacao === "erro" ? estado.erros : {};
@@ -52,6 +54,12 @@ function ConfirmacaoFinalizacao({ numero, tipo, acao }: PropriedadesConfirmacao)
     janela.current?.showModal();
   }
 
+  // A OS foi finalizada em outra aba: ao fechar a janela (Voltar ou Esc), a página é recarregada e passa a
+  // mostrar a OS como ela está, sem os botões que não valem mais. O aviso fica na janela até ela ser fechada.
+  function aoFechar() {
+    if (estado.mensagem === MENSAGENS_FALHA.ordemFinalizada) roteador.refresh();
+  }
+
   return (
     <>
       <button type="button" onClick={abrir} className={textos.classes}>
@@ -59,6 +67,7 @@ function ConfirmacaoFinalizacao({ numero, tipo, acao }: PropriedadesConfirmacao)
       </button>
       <dialog
         ref={janela}
+        onClose={aoFechar}
         aria-labelledby={`${tipo}-titulo`}
         className="w-[min(28rem,calc(100vw-2rem))] m-auto text-texto bg-superficie border border-linha rounded-lg shadow-xl backdrop:bg-black/50"
       >

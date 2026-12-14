@@ -14,6 +14,7 @@ import {
 import { useNumeroResposta } from "@/lib/useNumeroResposta";
 import { passoEmBranco, passosDosValores, passosSalvos } from "@/lib/passosFormulario";
 import type { OpcoesTutorial, TutorialCadastrado } from "@/lib/tutoriais";
+import { useFormularioAlterado } from "@/lib/useFormularioAlterado";
 
 interface PropriedadesFormularioTutorial {
   acao: (estado: EstadoFormulario, formulario: FormData) => Promise<EstadoFormulario>;
@@ -41,6 +42,7 @@ export function FormularioTutorial({
   const numeroResposta = useNumeroResposta(estado);
 
   const tutorialEmEdicao = tutoriaisCadastrados.find((tutorial) => String(tutorial.id) === idSelecionado);
+  const { refFormulario, alterado } = useFormularioAlterado(tutorialEmEdicao);
   const exibirCampos = modo === "registrar" || tutorialEmEdicao !== undefined;
 
   // No Editar, o erro só vale para o tutorial em que aconteceu: ao trocar de tutorial, ele some.
@@ -78,7 +80,7 @@ export function FormularioTutorial({
       )}
 
       {exibirCampos && (
-        <form action={enviar} noValidate className="flex flex-col gap-5">
+        <form ref={refFormulario} action={enviar} noValidate className="flex flex-col gap-5">
           {modo === "editar" && <input type="hidden" name="id" value={idSelecionado} />}
 
           {/* A chave recria os campos ao trocar de tutorial e a cada resposta, para mostrar os valores certos. */}
@@ -162,7 +164,7 @@ export function FormularioTutorial({
             />
           </div>
 
-          <RodapeFormulario estado={estado} enviando={enviando} />
+          <RodapeFormulario estado={estado} enviando={enviando} semAlteracoes={modo === "editar" && !alterado} />
         </form>
       )}
     </div>

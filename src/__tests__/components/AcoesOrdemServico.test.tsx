@@ -1,19 +1,28 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AcoesOrdemServico } from "@/components/AcoesOrdemServico";
-import type { EstadoFormulario } from "@/lib/estadoFormulario";
+import { MENSAGENS_FALHA, type EstadoFormulario } from "@/lib/estadoFormulario";
+
+const { recarregarPagina } = vi.hoisted(() => ({ recarregarPagina: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: recarregarPagina }) }));
 
 type Acao = (estado: EstadoFormulario, formulario: FormData) => Promise<EstadoFormulario>;
 
-// O jsdom não abre a janela de confirmação (<dialog>): a simulação só marca como aberta ou fechada.
+// O jsdom não abre a janela de confirmação (<dialog>): a simulação marca como aberta ou fechada e, ao fechar,
+// avisa como o navegador (evento "close").
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
     this.open = true;
   };
   HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
     this.open = false;
+    this.dispatchEvent(new Event("close"));
   };
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
 });
 
 function renderizarEmAndamento(concluir = vi.fn<Acao>(), cancelar = vi.fn<Acao>()) {
@@ -92,6 +101,32 @@ describe("AcoesOrdemServico", () => {
     expect(within(janela).getByLabelText("Tempo de serviço (dias corridos)")).toHaveValue("0");
   });
 
+  it("OS finalizada em outra aba: o aviso fica na janela e, ao fechar, a página é recarregada", async () => {
+    const usuario = userEvent.setup();
+    const { cancelar } = renderizarEmAndamento(
+      undefined,
+      vi.fn<Acao>(async () => ({
+        situacao: "erro",
+        mensagem: MENSAGENS_FALHA.ordemFinalizada,
+        erros: {},
+        valores: { numeroConfirmado: "37" },
+      })),
+    );
+
+    await usuario.click(screen.getByRole("button", { name: "Cancelar OS" }));
+    const janela = screen.getByRole("dialog", { name: "Cancelar a OS nº 37" });
+    await usuario.type(within(janela).getByLabelText("Digite 37 para confirmar"), "37");
+    await usuario.click(within(janela).getByRole("button", { name: "Cancelar OS" }));
+    await act(async () => {
+      await cancelar.mock.results.at(-1)?.value;
+    });
+
+    expect(within(janela).getByText(MENSAGENS_FALHA.ordemFinalizada)).toBeInTheDocument();
+    expect(recarregarPagina).not.toHaveBeenCalled();
+    await usuario.click(within(janela).getByRole("button", { name: "Voltar" }));
+    expect(recarregarPagina).toHaveBeenCalledOnce();
+  });
+
   it("Cancelar OS pede só o número, e Voltar fecha a janela sem enviar", async () => {
     const usuario = userEvent.setup();
     const { cancelar } = renderizarEmAndamento();
@@ -104,5 +139,7 @@ describe("AcoesOrdemServico", () => {
     await usuario.click(within(janela).getByRole("button", { name: "Voltar" }));
     expect(janela).not.toHaveAttribute("open");
     expect(cancelar).not.toHaveBeenCalled();
+    // Sem aviso de OS finalizada, fechar não recarrega a página.
+    expect(recarregarPagina).not.toHaveBeenCalled();
   });
 });

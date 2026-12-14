@@ -199,3 +199,22 @@ describe("FormularioTutorial — busca do Editar", () => {
     expect(passoAPasso().queryByLabelText("Passo 2")).not.toBeInTheDocument();
   });
 });
+
+describe("FormularioTutorial — Salvar só com alteração", () => {
+  it("adicionar um passo libera o Salvar, e removê-lo volta a bloquear", async () => {
+    const usuario = userEvent.setup();
+    render(<FormularioTutorial acao={vi.fn<Acao>()} modo="editar" opcoes={OPCOES} tutoriaisCadastrados={TUTORIAIS} />);
+    await usuario.click(screen.getByRole("button", { name: /Criar Superfície/ }));
+    const salvar = screen.getByRole("button", { name: "Salvar" });
+
+    expect(salvar).toBeDisabled();
+    await usuario.click(screen.getByRole("button", { name: "+ Adicionar passo" }));
+    expect(salvar).toBeEnabled();
+    await usuario.click(screen.getByRole("button", { name: "Remover passo 3" }));
+    expect(salvar).toBeDisabled();
+
+    // Trocar a categoria também conta.
+    await usuario.selectOptions(screen.getByLabelText("Categoria"), "11");
+    expect(salvar).toBeEnabled();
+  });
+});

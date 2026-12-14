@@ -16,6 +16,7 @@ import {
 } from "@/lib/estadoFormulario";
 import type { OpcoesOrdemServico } from "@/lib/leiturasOrdensServico";
 import { calcularDataPrazo, formatarData, lerDataIso, UFS } from "@/lib/ordensServico";
+import { useFormularioAlterado } from "@/lib/useFormularioAlterado";
 
 interface DadosCliente {
   nome: string;
@@ -63,6 +64,8 @@ export function FormularioOrdemServico({
 }: PropriedadesFormularioOrdemServico) {
   const [estado, enviar, enviando] = useActionState(acao, ESTADO_INICIAL_FORMULARIO);
   const erros = estado.situacao === "erro" ? estado.erros : {};
+  // No Registrar o padrão {} seria um objeto novo a cada desenho da tela: só o Editar tem registro gravado.
+  const { refFormulario, alterado } = useFormularioAlterado(modo === "editar" ? valoresSalvos : undefined);
 
   // Depois de um envio, o React limpa o formulário e o refaz com os valores iniciais: por isso o que
   // foi digitado volta como valor inicial quando há erro.
@@ -78,6 +81,7 @@ export function FormularioOrdemServico({
     email: valoresSalvos.email ?? "",
   });
   const [clienteEncontrado, definirClienteEncontrado] = useState(false);
+  const [buscaFalhou, definirBuscaFalhou] = useState(false);
   const [dataInicio, definirDataInicio] = useState(valoresSalvos.dataInicio ?? "");
   const [prazoDias, definirPrazoDias] = useState(valoresSalvos.prazoDias ?? "");
   // Último documento procurado: sair do campo de novo sem mudar o documento não apaga o que foi editado no cliente.
@@ -90,8 +94,16 @@ export function FormularioOrdemServico({
     // Os dados preenchidos pela busca são do documento anterior: não podem ser gravados como de outro cliente.
     if (clienteEncontrado) definirCliente(CLIENTE_VAZIO);
     definirClienteEncontrado(false);
+    definirBuscaFalhou(false);
     if (!cpfCnpjValido(documento)) return;
-    const encontrado = await buscarCliente(documento);
+    let encontrado: DadosCliente | null;
+    try {
+      encontrado = await buscarCliente(documento);
+    } catch {
+      // Banco ou rede fora do ar: a OS ainda pode ser salva, com os dados digitados.
+      if (documento === documentoProcurado.current) definirBuscaFalhou(true);
+      return;
+    }
     // A resposta chegou depois de outro documento ser digitado: vale só a busca mais recente.
     if (!encontrado || documento !== documentoProcurado.current) return;
     definirCliente(encontrado);
@@ -107,6 +119,7 @@ export function FormularioOrdemServico({
 
   return (
     <form
+      ref={refFormulario}
       action={enviar}
       noValidate
       className="flex flex-col p-5 gap-5 bg-superficie border border-linha rounded-lg sm:p-8"
@@ -129,6 +142,11 @@ export function FormularioOrdemServico({
             {clienteEncontrado && (
               <p aria-live="polite" className="text-sm text-marca">
                 Cliente já cadastrado: os dados foram preenchidos. Se mudar algo, o cadastro dele é atualizado.
+              </p>
+            )}
+            {buscaFalhou && (
+              <p aria-live="polite" className="text-sm text-suave">
+                Não foi possível conferir agora se o cliente já está cadastrado. Preencha os dados normalmente.
               </p>
             )}
           </div>
@@ -308,7 +326,7 @@ export function FormularioOrdemServico({
         </SecaoFormulario>
       </div>
 
-      <RodapeFormulario estado={estado} enviando={enviando} />
+      <RodapeFormulario estado={estado} enviando={enviando} semAlteracoes={modo === "editar" && !alterado} />
     </form>
   );
 }

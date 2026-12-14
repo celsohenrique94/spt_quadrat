@@ -17,6 +17,7 @@ import {
   type ModoFormulario,
 } from "@/lib/estadoFormulario";
 import { useNumeroResposta } from "@/lib/useNumeroResposta";
+import { useFormularioAlterado } from "@/lib/useFormularioAlterado";
 
 interface PropriedadesFormularioElemento {
   acao: (estado: EstadoFormulario, formulario: FormData) => Promise<EstadoFormulario>;
@@ -45,6 +46,7 @@ export function FormularioElemento({
   const numeroResposta = useNumeroResposta(estado);
 
   const elementoEmEdicao = elementosCadastrados.find((elemento) => String(elemento.id) === idSelecionado);
+  const { refFormulario, alterado } = useFormularioAlterado(elementoEmEdicao);
   const exibirCampos = modo === "registrar" || elementoEmEdicao !== undefined;
 
   // No Editar, o erro só vale para o elemento em que aconteceu: ao trocar de elemento, ele some.
@@ -81,7 +83,7 @@ export function FormularioElemento({
       )}
 
       {exibirCampos && (
-        <form action={enviar} noValidate className="flex flex-col gap-6">
+        <form ref={refFormulario} action={enviar} noValidate className="flex flex-col gap-6">
           {modo === "editar" && <input type="hidden" name="id" value={idSelecionado} />}
 
           {/* A chave recria os campos ao trocar de elemento e a cada resposta, para mostrar os valores certos. */}
@@ -207,7 +209,7 @@ export function FormularioElemento({
             </fieldset>
           </div>
 
-          <RodapeFormulario estado={estado} enviando={enviando} />
+          <RodapeFormulario estado={estado} enviando={enviando} semAlteracoes={modo === "editar" && !alterado} />
         </form>
       )}
     </div>

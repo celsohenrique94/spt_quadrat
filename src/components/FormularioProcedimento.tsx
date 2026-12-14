@@ -13,6 +13,7 @@ import {
 import { useNumeroResposta } from "@/lib/useNumeroResposta";
 import { passoEmBranco, passosDosValores, passosSalvos } from "@/lib/passosFormulario";
 import type { OpcoesProcedimento, ProcedimentoCadastrado } from "@/lib/procedimentosEquipamento";
+import { useFormularioAlterado } from "@/lib/useFormularioAlterado";
 
 interface PropriedadesFormularioProcedimento {
   acao: (estado: EstadoFormulario, formulario: FormData) => Promise<EstadoFormulario>;
@@ -44,6 +45,7 @@ export function FormularioProcedimento({
   const procedimentoEmEdicao = procedimentosCadastrados.find(
     (procedimento) => String(procedimento.id) === idSelecionado,
   );
+  const { refFormulario, alterado } = useFormularioAlterado(procedimentoEmEdicao);
   const exibirCampos = modo === "registrar" || procedimentoEmEdicao !== undefined;
 
   // Se o procedimento aberto for salvo em outro equipamento, os selects de escolha acompanham o
@@ -113,7 +115,7 @@ export function FormularioProcedimento({
       )}
 
       {exibirCampos && (
-        <form action={enviar} noValidate className="flex flex-col gap-5">
+        <form ref={refFormulario} action={enviar} noValidate className="flex flex-col gap-5">
           {modo === "editar" && <input type="hidden" name="id" value={idSelecionado} />}
 
           {/* A chave recria os campos ao trocar de procedimento e a cada resposta, para mostrar os valores certos. */}
@@ -187,7 +189,7 @@ export function FormularioProcedimento({
             />
           </div>
 
-          <RodapeFormulario estado={estado} enviando={enviando} />
+          <RodapeFormulario estado={estado} enviando={enviando} semAlteracoes={modo === "editar" && !alterado} />
         </form>
       )}
     </div>

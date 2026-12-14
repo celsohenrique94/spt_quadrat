@@ -132,6 +132,24 @@ describe("FormularioOrdemServico — cliente já cadastrado", () => {
     expect(screen.getByLabelText("Nome ou razão social")).toHaveValue("Maria Souza");
   });
 
+  it("quando a busca falha (banco ou rede fora), avisa e deixa preencher os dados normalmente", async () => {
+    const usuario = userEvent.setup();
+    renderizarRegistro(vi.fn<BuscarCliente>(async () => Promise.reject(new Error("rede fora"))));
+    const cpfCnpj = screen.getByLabelText("CPF ou CNPJ");
+
+    await usuario.type(cpfCnpj, "52998224725");
+    await usuario.tab();
+
+    expect(await screen.findByText(/Não foi possível conferir agora se o cliente já está cadastrado/)).toBeInTheDocument();
+    expect(screen.queryByText(/Cliente já cadastrado/)).not.toBeInTheDocument();
+
+    // Trocar o documento tira o aviso até a próxima busca.
+    await usuario.clear(cpfCnpj);
+    await usuario.type(cpfCnpj, "529");
+    await usuario.tab();
+    expect(screen.queryByText(/Não foi possível conferir agora/)).not.toBeInTheDocument();
+  });
+
   it("documento inválido não é procurado, e cliente novo não preenche nada nem mostra o aviso", async () => {
     const usuario = userEvent.setup();
     const { buscarCliente } = renderizarRegistro();
@@ -246,9 +264,13 @@ describe("FormularioOrdemServico — envio", () => {
     await usuario.tab();
     expect(buscarCliente).not.toHaveBeenCalled();
 
+    // Sem alteração não há o que salvar; mudar a equipe libera o Salvar.
+    expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
+    await usuario.clear(screen.getByLabelText("Equipe"));
+    await usuario.type(screen.getByLabelText("Equipe"), "João, Pedro e Ana");
     await salvarEAguardarResposta(usuario, acao);
     // Os equipamentos vão na ordem da tela.
-    expect(valoresEnviados(acao.mock.calls[0][1])).toEqual({ ...OS_SALVA, equipamentos: "1,4" });
+    expect(valoresEnviados(acao.mock.calls[0][1])).toEqual({ ...OS_SALVA, equipe: "João, Pedro e Ana", equipamentos: "1,4" });
     expect(screen.getByText("Edição concluída.")).toBeInTheDocument();
   });
 });

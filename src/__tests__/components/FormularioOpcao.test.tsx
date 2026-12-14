@@ -141,10 +141,92 @@ describe("FormularioOpcao — Editar", () => {
     render(<FormularioOpcao acao={acao} modo="editar" exemplo="Ex.: IPPUC" opcoesCadastradas={CONTRATOS} />);
 
     await usuario.selectOptions(screen.getByLabelText("Opção cadastrada"), "PMC");
+    await usuario.type(screen.getByLabelText("Nome"), " Curitiba");
     await salvarEAguardarResposta(usuario, acao);
 
     expect(await screen.findByText("Edição concluída.")).toHaveClass("text-sucesso");
+    expect(camposEnviados(acao)).toEqual({ id: "2", nome: "PMC Curitiba" });
     expect(screen.getByLabelText("Opção cadastrada")).toHaveValue("2");
-    expect(screen.getByLabelText("Nome")).toHaveValue("PMC");
+  });
+});
+
+describe("FormularioOpcao — Salvar só com alteração", () => {
+  it("no Registrar, o Salvar começa liberado", () => {
+    render(<FormularioOpcao acao={vi.fn<Acao>()} modo="registrar" exemplo="Ex.: IPPUC" />);
+    expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled();
+    expect(screen.queryByText("Nenhuma alteração para salvar.")).not.toBeInTheDocument();
+  });
+
+  it("no Editar, libera ao mudar e volta a bloquear ao desfazer; espaços nas pontas não contam", async () => {
+    const usuario = userEvent.setup();
+    render(<FormularioOpcao acao={vi.fn<Acao>()} modo="editar" exemplo="Ex.: IPPUC" opcoesCadastradas={CONTRATOS} />);
+    await usuario.selectOptions(screen.getByLabelText("Opção cadastrada"), "PMC");
+    const salvar = screen.getByRole("button", { name: "Salvar" });
+    const nome = screen.getByLabelText("Nome");
+
+    expect(salvar).toBeDisabled();
+    expect(screen.getByText("Nenhuma alteração para salvar.")).toBeInTheDocument();
+
+    await usuario.type(nome, " Curitiba");
+    expect(salvar).toBeEnabled();
+    expect(screen.queryByText("Nenhuma alteração para salvar.")).not.toBeInTheDocument();
+
+    await usuario.clear(nome);
+    await usuario.type(nome, "  PMC  ");
+    expect(salvar).toBeDisabled();
+
+    // Trocar de opção compara com a nova.
+    await usuario.type(nome, "X");
+    expect(salvar).toBeEnabled();
+    await usuario.selectOptions(screen.getByLabelText("Opção cadastrada"), "IPPUC");
+    expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
+  });
+
+  it("depois de um erro continua liberado; depois de salvar, compara com o registro recarregado", async () => {
+    const usuario = userEvent.setup();
+    const acao = vi
+      .fn<Acao>()
+      .mockImplementationOnce(async (_estado, formulario) => ({
+        situacao: "erro",
+        erros: { nome: 'Já existe "IPPUC".' },
+        valores: { id: String(formulario.get("id")), nome: String(formulario.get("nome")) },
+      }))
+      .mockImplementationOnce(async (_estado, formulario) => ({
+        situacao: "sucesso",
+        mensagem: "Edição concluída.",
+        erros: {},
+        valores: { id: String(formulario.get("id")), nome: String(formulario.get("nome")) },
+      }));
+    const { rerender } = render(
+      <FormularioOpcao acao={acao} modo="editar" exemplo="Ex.: IPPUC" opcoesCadastradas={CONTRATOS} />,
+    );
+    await usuario.selectOptions(screen.getByLabelText("Opção cadastrada"), "PMC");
+
+    await usuario.clear(screen.getByLabelText("Nome"));
+    await usuario.type(screen.getByLabelText("Nome"), "ippuc");
+    await salvarEAguardarResposta(usuario, acao);
+    await screen.findByText('Já existe "IPPUC".');
+    expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled();
+
+    await usuario.clear(screen.getByLabelText("Nome"));
+    await usuario.type(screen.getByLabelText("Nome"), "PMC Curitiba");
+    await salvarEAguardarResposta(usuario, acao);
+    await screen.findByText("Edição concluída.");
+    // A página recarrega as opções depois de salvar: o registro gravado passa a ser "PMC Curitiba".
+    rerender(
+      <FormularioOpcao
+        acao={acao}
+        modo="editar"
+        exemplo="Ex.: IPPUC"
+        opcoesCadastradas={[CONTRATOS[0], { id: 2, nome: "PMC Curitiba" }]}
+      />,
+    );
+    expect(screen.getByLabelText("Nome")).toHaveValue("PMC Curitiba");
+    expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
+
+    await usuario.type(screen.getByLabelText("Nome"), "!");
+    expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled();
+    await usuario.type(screen.getByLabelText("Nome"), "{Backspace}");
+    expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
   });
 });

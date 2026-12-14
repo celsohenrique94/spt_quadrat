@@ -14,6 +14,7 @@ import {
   type ModoFormulario,
 } from "@/lib/estadoFormulario";
 import type { OpcoesTemplate, TemplateCadastrado } from "@/lib/templatesMateriais";
+import { useFormularioAlterado } from "@/lib/useFormularioAlterado";
 
 interface PropriedadesFormularioTemplate {
   acao: (estado: EstadoFormulario, formulario: FormData) => Promise<EstadoFormulario>;
@@ -33,6 +34,7 @@ export function FormularioTemplate({
   const [idSelecionado, definirIdSelecionado] = useState("");
 
   const templateEmEdicao = templatesCadastrados.find((template) => String(template.id) === idSelecionado);
+  const { refFormulario, alterado } = useFormularioAlterado(templateEmEdicao);
   const exibirCampos = modo === "registrar" || templateEmEdicao !== undefined;
 
   // No Editar, o erro só vale para o template em que aconteceu: ao trocar de template, ele some.
@@ -63,7 +65,7 @@ export function FormularioTemplate({
       )}
 
       {exibirCampos && (
-        <form action={enviar} noValidate className="flex flex-col gap-5">
+        <form ref={refFormulario} action={enviar} noValidate className="flex flex-col gap-5">
           {modo === "editar" && <input type="hidden" name="id" value={idSelecionado} />}
 
           {/* A chave recria os campos ao trocar de template ou depois de salvar, para mostrar os valores certos. */}
@@ -139,7 +141,7 @@ export function FormularioTemplate({
             />
           </div>
 
-          <RodapeFormulario estado={estado} enviando={enviando} />
+          <RodapeFormulario estado={estado} enviando={enviando} semAlteracoes={modo === "editar" && !alterado} />
         </form>
       )}
     </div>
