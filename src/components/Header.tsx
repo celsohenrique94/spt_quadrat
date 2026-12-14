@@ -70,7 +70,7 @@ export function Header({
 
         <span aria-hidden="true" className="hidden w-px h-5 bg-linha sm:block" />
         <span className="hidden text-sm font-semibold text-tinta sm:inline">
-          SPT <span className="font-normal text-suave">Padronização Topográfica</span>
+          SPT <span className="hidden font-normal text-suave md:inline">Padronização Topográfica</span>
         </span>
 
         <BotaoTema />
