@@ -11,6 +11,7 @@ import {
   type EstadoFormulario,
   type ModoFormulario,
 } from "@/lib/estadoFormulario";
+import { useNumeroResposta } from "@/lib/useNumeroResposta";
 import { passoEmBranco, passosDosValores, passosSalvos } from "@/lib/passosFormulario";
 import type { OpcoesTutorial, TutorialCadastrado } from "@/lib/tutoriais";
 
@@ -37,15 +38,7 @@ export function FormularioTutorial({
   const [estado, enviar, enviando] = useActionState(acao, ESTADO_INICIAL_FORMULARIO);
   const [idSelecionado, definirIdSelecionado] = useState("");
 
-  // O React limpa o formulário a cada resposta do servidor, mas o editor de passos guarda a lista na
-  // própria memória. Contar as respostas e recriar os campos a cada uma faz os passos voltarem com os
-  // valores certos (inclusive em dois erros seguidos, quando a situação continua "erro").
-  const [ultimaResposta, definirUltimaResposta] = useState(estado);
-  const [numeroResposta, definirNumeroResposta] = useState(0);
-  if (estado !== ultimaResposta) {
-    definirUltimaResposta(estado);
-    definirNumeroResposta(numeroResposta + 1);
-  }
+  const numeroResposta = useNumeroResposta(estado);
 
   const tutorialEmEdicao = tutoriaisCadastrados.find((tutorial) => String(tutorial.id) === idSelecionado);
   const exibirCampos = modo === "registrar" || tutorialEmEdicao !== undefined;

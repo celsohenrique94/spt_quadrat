@@ -16,6 +16,7 @@ import {
   type EstadoFormulario,
   type ModoFormulario,
 } from "@/lib/estadoFormulario";
+import { useNumeroResposta } from "@/lib/useNumeroResposta";
 
 interface PropriedadesFormularioElemento {
   acao: (estado: EstadoFormulario, formulario: FormData) => Promise<EstadoFormulario>;
@@ -41,15 +42,7 @@ export function FormularioElemento({
   const [estado, enviar, enviando] = useActionState(acao, ESTADO_INICIAL_FORMULARIO);
   const [idSelecionado, definirIdSelecionado] = useState("");
 
-  // O React limpa o formulário a cada resposta do servidor, mas o campo de imagem guarda o link na
-  // própria memória. Contar as respostas e recriar os campos a cada uma faz o link voltar com o valor
-  // certo (ex.: em dois registros seguidos, o segundo começa sem a imagem do primeiro).
-  const [ultimaResposta, definirUltimaResposta] = useState(estado);
-  const [numeroResposta, definirNumeroResposta] = useState(0);
-  if (estado !== ultimaResposta) {
-    definirUltimaResposta(estado);
-    definirNumeroResposta(numeroResposta + 1);
-  }
+  const numeroResposta = useNumeroResposta(estado);
 
   const elementoEmEdicao = elementosCadastrados.find((elemento) => String(elemento.id) === idSelecionado);
   const exibirCampos = modo === "registrar" || elementoEmEdicao !== undefined;

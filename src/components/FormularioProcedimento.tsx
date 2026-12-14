@@ -10,6 +10,7 @@ import {
   type EstadoFormulario,
   type ModoFormulario,
 } from "@/lib/estadoFormulario";
+import { useNumeroResposta } from "@/lib/useNumeroResposta";
 import { passoEmBranco, passosDosValores, passosSalvos } from "@/lib/passosFormulario";
 import type { OpcoesProcedimento, ProcedimentoCadastrado } from "@/lib/procedimentosEquipamento";
 
@@ -38,15 +39,7 @@ export function FormularioProcedimento({
   const [equipamentoEscolhido, definirEquipamentoEscolhido] = useState("");
   const [idSelecionado, definirIdSelecionado] = useState("");
 
-  // O React limpa o formulário a cada resposta do servidor, mas o editor de passos guarda a lista na
-  // própria memória. Contar as respostas e recriar os campos a cada uma faz os passos voltarem com os
-  // valores certos (inclusive em dois erros seguidos, quando a situação continua "erro").
-  const [ultimaResposta, definirUltimaResposta] = useState(estado);
-  const [numeroResposta, definirNumeroResposta] = useState(0);
-  if (estado !== ultimaResposta) {
-    definirUltimaResposta(estado);
-    definirNumeroResposta(numeroResposta + 1);
-  }
+  const numeroResposta = useNumeroResposta(estado);
 
   const procedimentoEmEdicao = procedimentosCadastrados.find(
     (procedimento) => String(procedimento.id) === idSelecionado,
