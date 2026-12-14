@@ -16,6 +16,10 @@ export const ROTULOS_SITUACAO: Record<SituacaoOrdemServico, string> = {
   CANCELADA: "Cancelada",
 };
 
+// Cada equipe da OS é digitada num campo, e todas ficam na mesma coluna do banco, uma por linha (o campo não
+// aceita quebra de linha digitada).
+export const SEPARADOR_EQUIPES = "\n";
+
 // Concluída e Cancelada são estados finais: a OS não pode mais ser editada nem voltar para Em andamento.
 export function situacaoPermiteEdicao(situacao: SituacaoOrdemServico) {
   return situacao === "EM_ANDAMENTO";

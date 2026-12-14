@@ -48,6 +48,8 @@ function valoresEnviados(formulario: FormData) {
   return {
     ...Object.fromEntries([...formulario.entries()].map(([campo, valor]) => [campo, String(valor)])),
     equipamentos: formulario.getAll("equipamentos").join(","),
+    // Como a ação devolve: uma equipe por linha.
+    equipe: formulario.getAll("equipe").join("\n"),
   };
 }
 
@@ -462,6 +464,97 @@ describe("FormularioOrdemServico — equipamentos", () => {
   });
 });
 
+describe("FormularioOrdemServico — equipes", () => {
+  function campoEquipe(numero: number) {
+    return screen.getByLabelText(`Equipe ${numero}`);
+  }
+
+  it("começa com uma equipe; adiciona outra só com a última preenchida, remove qualquer uma e envia todas", async () => {
+    const usuario = userEvent.setup();
+    const acao = vi.fn<Acao>(async () => ({ situacao: "inicial", erros: {}, valores: {} }));
+    renderizarRegistro(undefined, acao);
+    const adicionar = screen.getByRole("button", { name: "+ Adicionar equipe" });
+
+    // Com um campo só não há o que remover.
+    expect(screen.queryByRole("button", { name: /^Remover equipe/ })).not.toBeInTheDocument();
+    expect(adicionar).toBeDisabled();
+
+    await usuario.type(campoEquipe(1), "João e Pedro");
+    await usuario.click(adicionar);
+    expect(campoEquipe(2)).toHaveValue("");
+    expect(adicionar).toBeDisabled();
+    await usuario.type(campoEquipe(2), "Ana");
+    await usuario.click(adicionar);
+    await usuario.type(campoEquipe(3), "Paulo");
+
+    // Removida a do meio, as seguintes sobem e são renumeradas.
+    await usuario.click(screen.getByRole("button", { name: "Remover equipe 2" }));
+    expect(campoEquipe(2)).toHaveValue("Paulo");
+    expect(screen.queryByLabelText("Equipe 3")).not.toBeInTheDocument();
+
+    await salvarEAguardarResposta(usuario, acao);
+    expect(acao.mock.calls[0][1].getAll("equipe")).toEqual(["João e Pedro", "Paulo"]);
+  });
+
+  it("mostra o erro de equipe em branco no campo dela, e o do limite embaixo das equipes, mantendo o digitado", async () => {
+    const usuario = userEvent.setup();
+    const acao = vi.fn<Acao>(async (_estado, formulario) => ({
+      situacao: "erro",
+      erros: { "equipe.1": "Preencha a equipe ou remova o campo.", equipe: "As equipes juntas passam de 150 caracteres." },
+      valores: valoresEnviados(formulario),
+    }));
+    renderizarRegistro(undefined, acao);
+
+    await usuario.type(campoEquipe(1), "João e Pedro");
+    await usuario.click(screen.getByRole("button", { name: "+ Adicionar equipe" }));
+    await salvarEAguardarResposta(usuario, acao);
+
+    expect(campoEquipe(2)).toHaveAccessibleDescription("Preencha a equipe ou remova o campo.");
+    expect(campoEquipe(1)).not.toHaveAttribute("aria-invalid");
+    expect(screen.getByRole("group", { name: "Equipes" })).toHaveAccessibleDescription(
+      "As equipes juntas passam de 150 caracteres.",
+    );
+    expect(campoEquipe(1)).toHaveValue("João e Pedro");
+  });
+
+  it("no Editar, mostra cada equipe gravada no seu campo; acrescentar uma libera o Salvar e removê-la bloqueia de novo", async () => {
+    const usuario = userEvent.setup();
+    render(
+      <FormularioOrdemServico
+        acao={vi.fn<Acao>()}
+        modo="editar"
+        opcoes={OPCOES}
+        buscarCliente={vi.fn<BuscarCliente>()}
+        valoresSalvos={{ ...OS_SALVA, equipe: "João e Pedro\nAna" }}
+      />,
+    );
+    const salvar = screen.getByRole("button", { name: "Salvar" });
+
+    expect(campoEquipe(1)).toHaveValue("João e Pedro");
+    expect(campoEquipe(2)).toHaveValue("Ana");
+    expect(salvar).toBeDisabled();
+
+    await usuario.click(screen.getByRole("button", { name: "+ Adicionar equipe" }));
+    await vi.waitFor(() => expect(salvar).toBeEnabled());
+    await usuario.click(screen.getByRole("button", { name: "Remover equipe 3" }));
+    await vi.waitFor(() => expect(salvar).toBeDisabled());
+  });
+
+  it("equipe digitada antes de a página carregar é lida quando ela fica pronta, e libera o Adicionar", async () => {
+    // Roda antes do formulário ficar pronto: faz o papel de quem digita com a página ainda carregando.
+    function ComEquipeDigitadaAntes() {
+      useLayoutEffect(() => {
+        (document.querySelector('input[name="equipe"]') as HTMLInputElement).value = "João e Pedro";
+      }, []);
+      return <FormularioOrdemServico acao={vi.fn<Acao>()} modo="registrar" opcoes={OPCOES} buscarCliente={vi.fn<BuscarCliente>()} />;
+    }
+    render(<ComEquipeDigitadaAntes />);
+
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: "+ Adicionar equipe" })).toBeEnabled());
+    expect(campoEquipe(1)).toHaveValue("João e Pedro");
+  });
+});
+
 describe("FormularioOrdemServico — prazo", () => {
   it("mostra a data-limite (dias corridos) só com a data e o prazo preenchidos certo", async () => {
     const usuario = userEvent.setup();
@@ -557,8 +650,8 @@ describe("FormularioOrdemServico — envio", () => {
 
     // Sem alteração não há o que salvar; mudar a equipe libera o Salvar.
     expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
-    await usuario.clear(screen.getByLabelText("Equipe"));
-    await usuario.type(screen.getByLabelText("Equipe"), "João, Pedro e Ana");
+    await usuario.clear(screen.getByLabelText("Equipe 1"));
+    await usuario.type(screen.getByLabelText("Equipe 1"), "João, Pedro e Ana");
     await salvarEAguardarResposta(usuario, acao);
     // Os equipamentos vão na ordem da lista de opções.
     expect(valoresEnviados(acao.mock.calls[0][1])).toEqual({ ...OS_SALVA, equipe: "João, Pedro e Ana", equipamentos: "1,4" });

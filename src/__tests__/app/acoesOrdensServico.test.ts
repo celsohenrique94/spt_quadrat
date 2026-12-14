@@ -146,6 +146,28 @@ describe("salvarOrdemServico — registrar", () => {
     expect(refreshSimulado).not.toHaveBeenCalled();
   });
 
+  it("grava várias equipes na mesma coluna, uma por linha", async () => {
+    const dados = formulario(ORDEM_DIGITADA);
+    dados.append("equipe", "Ana e Paulo");
+
+    await expect(salvarOrdemServico("registrar", ESTADO_INICIAL, dados)).rejects.toThrow("redirect");
+
+    expect(transacaoSimulada.ordemServico.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ equipe: "João e Pedro\nAna e Paulo" }) }),
+    );
+  });
+
+  it("equipe em branco aponta o campo dela e devolve todas as equipes digitadas, inclusive a vazia", async () => {
+    const dados = formulario(ORDEM_DIGITADA);
+    dados.append("equipe", "  ");
+
+    const estado = await salvarOrdemServico("registrar", ESTADO_INICIAL, dados);
+
+    expect(prismaSimulado.$transaction).not.toHaveBeenCalled();
+    expect(estado.erros).toEqual({ "equipe.1": MENSAGENS.equipeEmBranco });
+    expect(estado.valores?.equipe).toBe("João e Pedro\n  ");
+  });
+
   it("exige pelo menos um equipamento", async () => {
     const estado = await salvarOrdemServico("registrar", ESTADO_INICIAL, formulario(ORDEM_DIGITADA, []));
 

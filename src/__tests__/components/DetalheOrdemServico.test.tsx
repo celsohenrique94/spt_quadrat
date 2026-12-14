@@ -51,6 +51,13 @@ describe("DetalheOrdemServico", () => {
     expect(lista.queryByRole("checkbox")).not.toBeInTheDocument();
   });
 
+  it("mostra cada equipe numa linha", () => {
+    render(<DetalheOrdemServico ordem={{ ...ORDEM, equipe: "João e Pedro\nAna e Paulo" }} />);
+
+    const lista = within(screen.getByText("Equipe", { selector: "dt" }).nextElementSibling as HTMLElement);
+    expect(lista.getAllByRole("listitem").map((linha) => linha.textContent)).toEqual(["João e Pedro", "Ana e Paulo"]);
+  });
+
   it("esconde o que não foi preenchido: contato, e-mail, observação e tempo de serviço", () => {
     render(<DetalheOrdemServico ordem={ORDEM} />);
 

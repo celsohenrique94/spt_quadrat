@@ -13,7 +13,7 @@ import {
   type EstadoFormulario,
   type ModoFormulario,
 } from "@/lib/estadoFormulario";
-import { formatarTelefone, montarCopiaFinal } from "@/lib/ordensServico";
+import { formatarTelefone, montarCopiaFinal, SEPARADOR_EQUIPES } from "@/lib/ordensServico";
 import { prisma } from "@/lib/prisma";
 import {
   MENSAGENS,
@@ -38,7 +38,6 @@ const CAMPOS_ORDEM_SERVICO = [
   "uf",
   "cep",
   "tipoServicoId",
-  "equipe",
   "dataInicio",
   "prazoDias",
   "descricao",
@@ -73,10 +72,13 @@ export async function salvarOrdemServico(
 ): Promise<EstadoFormulario> {
   const campos = [...(modo === "editar" ? ["id"] : []), ...CAMPOS_ORDEM_SERVICO];
   const equipamentosMarcados = formulario.getAll("equipamentos").map(String);
-  // Os equipamentos marcados voltam para a tela separados por vírgula ("4,1"), porque os valores são textos.
+  const equipes = formulario.getAll("equipe").map(String);
+  // Os equipamentos marcados voltam para a tela separados por vírgula ("4,1"), e as equipes uma por linha,
+  // porque os valores são textos.
   const valores: Record<string, string> = {
     ...Object.fromEntries(campos.map((campo) => [campo, String(formulario.get(campo) ?? "")])),
     equipamentos: equipamentosMarcados.join(","),
+    equipe: equipes.join(SEPARADOR_EQUIPES),
   };
   const falhar = (erros: Record<string, string>): EstadoFormulario => ({ situacao: "erro", erros, valores });
   // Só quem entrou no painel pode gravar. As páginas também são protegidas (src/proxy.ts), mas a ação pode
@@ -86,7 +88,7 @@ export async function salvarOrdemServico(
   if (!userId) return falhaGeral(MENSAGENS_FALHA.sessaoEncerrada, valores);
 
   const idEscolhido = modo === "editar" ? opcaoSelecionada.safeParse(valores.id) : undefined;
-  const validacao = esquemaOrdemServico.safeParse({ ...valores, equipamentos: equipamentosMarcados });
+  const validacao = esquemaOrdemServico.safeParse({ ...valores, equipamentos: equipamentosMarcados, equipe: equipes });
   const erros = {
     ...(idEscolhido?.success === false && { id: MENSAGENS.selecione }),
     ...(!validacao.success && errosPorCampo(validacao.error)),

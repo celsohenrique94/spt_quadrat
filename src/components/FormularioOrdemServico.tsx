@@ -17,7 +17,7 @@ import {
   type ModoFormulario,
 } from "@/lib/estadoFormulario";
 import type { OpcoesOrdemServico } from "@/lib/leiturasOrdensServico";
-import { calcularDataPrazo, formatarData, lerDataIso, UFS } from "@/lib/ordensServico";
+import { calcularDataPrazo, formatarData, lerDataIso, SEPARADOR_EQUIPES, UFS } from "@/lib/ordensServico";
 import { useFormularioAlterado } from "@/lib/useFormularioAlterado";
 
 interface DadosCliente {
@@ -114,6 +114,91 @@ function CampoEquipamentos({
       {erro && (
         <p id="os-equipamentos-erro" className="text-sm text-erro">
           {erro}
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
+interface Equipe {
+  chave: number;
+  valor: string;
+}
+
+// Uma equipe por campo, todas com o nome "equipe": o servidor junta as equipes numa linha cada. O erro de uma
+// equipe chega como "equipe.<posição>", e o do limite das equipes juntas, como "equipe".
+function CampoEquipes({ valorInicial, erros }: { valorInicial: string; erros: Record<string, string> }) {
+  const [equipes, definirEquipes] = useState<Equipe[]>(() =>
+    valorInicial.split(SEPARADOR_EQUIPES).map((valor, chave) => ({ chave, valor })),
+  );
+  const proximaChave = useRef(equipes.length);
+  const refEquipes = useRef<HTMLFieldSetElement>(null);
+  const ultimaEmBranco = equipes.at(-1)?.valor.trim() === "";
+
+  // Equipe digitada antes de a página carregar (internet lenta): o React não viu a digitação e, ao desenhar a
+  // tela de novo, voltaria ao valor antigo. Por isso as equipes são lidas dos campos quando a página fica pronta.
+  const lerEquipesDosCampos = useEffectEvent(() => {
+    const campos = refEquipes.current?.querySelectorAll<HTMLInputElement>('input[name="equipe"]');
+    if (!campos) return;
+    const valores = [...campos].map((campo) => campo.value);
+    definirEquipes((anteriores) => anteriores.map((equipe, indice) => ({ ...equipe, valor: valores[indice] ?? equipe.valor })));
+  });
+  useEffect(() => {
+    lerEquipesDosCampos();
+  }, []);
+
+  function adicionar() {
+    definirEquipes([...equipes, { chave: proximaChave.current, valor: "" }]);
+    proximaChave.current += 1;
+  }
+
+  function mudar(chave: number, valor: string) {
+    definirEquipes(equipes.map((equipe) => (equipe.chave === chave ? { ...equipe, valor } : equipe)));
+  }
+
+  return (
+    <fieldset
+      ref={refEquipes}
+      aria-describedby={erros.equipe ? "os-equipes-erro" : undefined}
+      className="flex flex-col gap-3 sm:col-span-2"
+    >
+      <legend className="mb-1.5 text-sm font-semibold text-tinta">Equipes</legend>
+      {equipes.map((equipe, indice) => (
+        <div key={equipe.chave} className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+          <CampoTexto
+            id={`os-equipe-${equipe.chave}`}
+            nome="equipe"
+            rotulo={`Equipe ${indice + 1}`}
+            exemplo={indice === 0 ? "Ex.: João e Pedro" : undefined}
+            valor={equipe.valor}
+            aoMudar={(valor) => mudar(equipe.chave, valor)}
+            erro={erros[`equipe.${indice}`]}
+          />
+          {/* Com um campo só não há o que remover. */}
+          {equipes.length > 1 && (
+            // No computador, desce a altura do rótulo do campo (20px + 6px) e tem a altura dele, para ficar na linha.
+            <button
+              type="button"
+              aria-label={`Remover equipe ${indice + 1}`}
+              onClick={() => definirEquipes(equipes.filter((outra) => outra.chave !== equipe.chave))}
+              className={`h-11.5 sm:mt-6.5 ${CLASSES_BOTAO_REMOVER}`}
+            >
+              Remover
+            </button>
+          )}
+        </div>
+      ))}
+      <button
+        type="button"
+        onClick={adicionar}
+        disabled={ultimaEmBranco}
+        className={`self-start ${CLASSES_BOTAO_ADICIONAR} disabled:opacity-60 disabled:cursor-not-allowed`}
+      >
+        + Adicionar equipe
+      </button>
+      {erros.equipe && (
+        <p id="os-equipes-erro" className="text-sm text-erro">
+          {erros.equipe}
         </p>
       )}
     </fieldset>
@@ -384,15 +469,7 @@ export function FormularioOrdemServico({
             valorInicial={valorInicial("equipamentos")}
             erro={erros.equipamentos}
           />
-          <CampoTexto
-            id="os-equipe"
-            nome="equipe"
-            rotulo="Equipe"
-            exemplo="Ex.: João e Pedro"
-            valorInicial={valorInicial("equipe")}
-            erro={erros.equipe}
-            ocupaLinhaInteira
-          />
+          <CampoEquipes valorInicial={valorInicial("equipe")} erros={erros} />
           <CampoTexto
             id="os-data-inicio"
             nome="dataInicio"

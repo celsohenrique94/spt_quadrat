@@ -31,7 +31,7 @@ async function preencherOrdem(page: Page, dados: DadosOrdem) {
     await page.getByLabel("Equipamento", { exact: true }).selectOption({ label: equipamento });
     await page.getByRole("button", { name: "+ Adicionar equipamento" }).click();
   }
-  await page.getByLabel("Equipe", { exact: true }).fill(dados.equipe);
+  await page.getByLabel("Equipe 1", { exact: true }).fill(dados.equipe);
   await page.getByLabel("Data de início").fill("2026-12-14");
   await page.getByLabel("Prazo (dias corridos)").fill(dados.prazoDias);
   await page.getByLabel("Descrição", { exact: true }).fill("Levantamento do lote 4.");
@@ -112,16 +112,18 @@ test("editar a OS em andamento: o formulário vem preenchido e a folha mostra a 
   await expect(page).toHaveURL(/\/admin\/ordens-servico\/1\/editar$/);
 
   await expect(page.getByLabel("CPF ou CNPJ", { exact: true })).toHaveValue(CLIENTE.cpfFormatado);
-  await expect(page.getByLabel("Equipe", { exact: true })).toHaveValue("João e Pedro");
+  await expect(page.getByLabel("Equipe 1", { exact: true })).toHaveValue("João e Pedro");
   const adicionados = page.getByRole("list", { name: "Equipamentos adicionados" }).getByRole("listitem");
   await expect(adicionados).toContainText(["Estação Total", "GNSS"]);
-  await page.getByLabel("Equipe", { exact: true }).fill("João, Pedro e Ana");
+  await page.getByLabel("Equipe 1", { exact: true }).fill("João, Pedro e Ana");
+  await page.getByRole("button", { name: "+ Adicionar equipe" }).click();
+  await page.getByLabel("Equipe 2", { exact: true }).fill("Paulo e Carla");
   await page.getByRole("button", { name: "Remover Estação Total" }).click();
   await page.getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByText("Edição concluída.", { exact: true })).toBeVisible(ESPERA_GRAVACAO);
 
   await page.goto("/admin/ordens-servico/1");
-  await expect(valorNaFolha(page, "Equipe")).toHaveText("João, Pedro e Ana");
+  await expect(valorNaFolha(page, "Equipe").getByRole("listitem")).toHaveText(["João, Pedro e Ana", "Paulo e Carla"]);
   await expect(valorNaFolha(page, "Equipamentos").getByRole("listitem")).toHaveText(["GNSS"]);
 });
 

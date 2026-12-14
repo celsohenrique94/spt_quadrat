@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { cpfCnpjValido, limparCpfCnpj } from "@/lib/cpfCnpj";
-import { montarEnderecoPadronizado, UFS } from "@/lib/ordensServico";
+import { montarEnderecoPadronizado, SEPARADOR_EQUIPES, UFS } from "@/lib/ordensServico";
 import {
   gerarSlug,
   tratarLimpeza,
@@ -28,6 +28,8 @@ export const MENSAGENS = {
   dataInvalida: "Informe uma data válida.",
   diasInvalidos: "Informe um número inteiro de dias, maior que zero.",
   semEquipamentos: "Adicione pelo menos um equipamento.",
+  equipeEmBranco: "Preencha a equipe ou remova o campo.",
+  equipesLongas: (limite: number) => `As equipes juntas passam de ${limite} caracteres.`,
   numeroNaoConfere: "O número digitado não é o desta OS.",
   versaoSemSoftware: "Preencha o software antes da versão.",
 };
@@ -263,6 +265,22 @@ const equipamentos = z
   .min(1, MENSAGENS.semEquipamentos)
   .transform((ids) => [...new Set(ids)]);
 
+// O limite da coluna vale para as equipes juntas, contando a quebra de linha entre elas.
+const LIMITE_EQUIPES = 150;
+const equipes = z
+  .array(z.string().transform(tratarLimpeza), { error: MENSAGENS.preencha })
+  .min(1, MENSAGENS.preencha)
+  .superRefine((lista, contexto) => {
+    lista.forEach((equipe, indice) => {
+      if (equipe !== "") return;
+      // Com um campo só não há o que remover.
+      const mensagem = lista.length === 1 ? MENSAGENS.preencha : MENSAGENS.equipeEmBranco;
+      contexto.addIssue({ code: "custom", path: [indice], message: mensagem });
+    });
+  })
+  .transform((lista) => lista.join(SEPARADOR_EQUIPES))
+  .pipe(z.string().max(LIMITE_EQUIPES, MENSAGENS.equipesLongas(LIMITE_EQUIPES)));
+
 // Formulário único da OS. Os campos chegam lado a lado e saem separados no que vai para cada tabela; o endereço
 // padronizado (usado para não cadastrar o mesmo endereço duas vezes) é montado aqui.
 export const esquemaOrdemServico = z
@@ -279,7 +297,7 @@ export const esquemaOrdemServico = z
     cep,
     tipoServicoId: opcaoSelecionada,
     equipamentos,
-    equipe: textoObrigatorio(tratarLimpeza, 150),
+    equipe: equipes,
     dataInicio: data,
     prazoDias: dias,
     descricao: textoObrigatorio(tratarSoAsPontas),

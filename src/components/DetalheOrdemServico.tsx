@@ -11,6 +11,7 @@ import {
   formatarTelefone,
   lerDataIso,
   ROTULOS_SITUACAO,
+  SEPARADOR_EQUIPES,
 } from "@/lib/ordensServico";
 
 interface Informacao {
@@ -129,7 +130,17 @@ export function DetalheOrdemServico({ ordem }: { ordem: OrdemServicoDetalhe }) {
           colunas={DUAS_COLUNAS}
           informacoes={[
             { rotulo: "Tipo de serviço", valor: ordem.tipoServico },
-            { rotulo: "Equipe", valor: ordem.equipe },
+            {
+              rotulo: "Equipe",
+              valor: (
+                <ul className="flex flex-col gap-1">
+                  {ordem.equipe.split(SEPARADOR_EQUIPES).map((equipe, indice) => (
+                    // Duas equipes podem ter o mesmo texto: a posição desempata.
+                    <li key={`${indice}-${equipe}`}>{equipe}</li>
+                  ))}
+                </ul>
+              ),
+            },
             {
               rotulo: "Equipamentos",
               // Um por linha, com a caixa sempre vazia para a equipe marcar à mão na folha impressa.

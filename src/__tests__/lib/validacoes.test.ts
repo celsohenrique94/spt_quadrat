@@ -216,7 +216,7 @@ const ORDEM_SERVICO_VALIDA = {
   cep: "83005-000",
   tipoServicoId: "2",
   equipamentos: ["4", "1", "4"],
-  equipe: "João e Pedro",
+  equipe: ["João e Pedro"],
   dataInicio: "2026-12-14",
   prazoDias: "20",
   descricao: "  Levantamento planialtimétrico do lote 4.\n\nEntregar em DWG.  ",
@@ -280,6 +280,33 @@ describe("ordem de serviço", () => {
     });
   });
 
+  it("junta as equipes numa linha cada, limpando os espaços de cada uma", () => {
+    const resultado = esquemaOrdemServico.parse({ ...ORDEM_SERVICO_VALIDA, equipe: ["  João e  Pedro ", "Ana"] });
+    expect(resultado.ordem.equipe).toBe("João e Pedro\nAna");
+  });
+
+  it("recusa equipe em branco: no campo único pede para preencher, entre várias pede para preencher ou remover", () => {
+    expect(primeiraMensagemPorCampo(esquemaOrdemServico, { ...ORDEM_SERVICO_VALIDA, equipe: ["   "] })).toEqual({
+      "equipe.0": MENSAGENS.preencha,
+    });
+    expect(primeiraMensagemPorCampo(esquemaOrdemServico, { ...ORDEM_SERVICO_VALIDA, equipe: ["João", " ", "Ana"] })).toEqual({
+      "equipe.1": MENSAGENS.equipeEmBranco,
+    });
+    expect(primeiraMensagemPorCampo(esquemaOrdemServico, { ...ORDEM_SERVICO_VALIDA, equipe: [] })).toEqual({
+      equipe: MENSAGENS.preencha,
+    });
+  });
+
+  it("aceita até 150 caracteres nas equipes juntas, contando a quebra de linha entre elas", () => {
+    const noLimite = { ...ORDEM_SERVICO_VALIDA, equipe: ["a".repeat(100), "b".repeat(49)] };
+    expect(esquemaOrdemServico.parse(noLimite).ordem.equipe).toHaveLength(150);
+    const passou = { ...ORDEM_SERVICO_VALIDA, equipe: ["a".repeat(100), "b".repeat(50)] };
+    expect(primeiraMensagemPorCampo(esquemaOrdemServico, passou)).toEqual({ equipe: MENSAGENS.equipesLongas(150) });
+    expect(primeiraMensagemPorCampo(esquemaOrdemServico, { ...ORDEM_SERVICO_VALIDA, equipe: ["a".repeat(151)] })).toEqual({
+      equipe: MENSAGENS.equipesLongas(150),
+    });
+  });
+
   it("aceita CNPJ alfanumérico e telefone fixo", () => {
     const resultado = esquemaOrdemServico.parse({ ...ORDEM_SERVICO_VALIDA, cpfCnpj: "12.abc.345/01de-35", telefone: "41 3333-4444" });
     expect(resultado.cliente.cpfCnpj).toBe("12ABC34501DE35");
@@ -330,7 +357,6 @@ describe("ordem de serviço", () => {
     ["prazoDias", "vinte", MENSAGENS.diasInvalidos],
     ["prazoDias", "40000", MENSAGENS.diasInvalidos],
     ["nome", "a".repeat(101), MENSAGENS.maximo(100)],
-    ["equipe", "a".repeat(151), MENSAGENS.maximo(150)],
     ["bairro", "a".repeat(51), MENSAGENS.maximo(50)],
   ])("recusa %s = %j com a mensagem certa", (campo, valor, mensagem) => {
     expect(primeiraMensagemPorCampo(esquemaOrdemServico, { ...ORDEM_SERVICO_VALIDA, [campo]: valor })).toEqual({
