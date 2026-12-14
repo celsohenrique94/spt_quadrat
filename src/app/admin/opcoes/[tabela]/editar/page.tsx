@@ -27,13 +27,16 @@ async function FormularioEdicao({ chaveTabela, tabela }: { chaveTabela: string; 
   );
 }
 
-export default async function EditarOpcaoPage({ params }: PageProps<"/admin/opcoes/[tabela]/editar">) {
+// O endereço (a tabela) só é lido dentro do <Suspense>: assim a casca da página é a mesma para todas as tabelas
+// e a navegação até ela não espera o servidor. Tabela inexistente ainda mostra a página "não encontrada", mas,
+// como a resposta já começou, com o código 200 em vez de 404.
+async function ConteudoEdicao({ params }: { params: PageProps<"/admin/opcoes/[tabela]/editar">["params"] }) {
   const { tabela: chaveTabela } = await params;
   const tabela = buscarTabelaOpcao(chaveTabela);
   if (!tabela) notFound();
 
   return (
-    <div className="flex flex-col gap-6">
+    <>
       <BotaoVoltar caminho={`/admin/opcoes/${chaveTabela}`} />
       <CabecalhoPagina
         secao="Painel Admin"
@@ -42,6 +45,16 @@ export default async function EditarOpcaoPage({ params }: PageProps<"/admin/opco
       />
       <Suspense fallback={<p className="text-sm text-suave">Carregando…</p>}>
         <FormularioEdicao chaveTabela={chaveTabela} tabela={tabela} />
+      </Suspense>
+    </>
+  );
+}
+
+export default function EditarOpcaoPage({ params }: PageProps<"/admin/opcoes/[tabela]/editar">) {
+  return (
+    <div className="flex flex-col gap-6">
+      <Suspense fallback={<p className="text-sm text-suave">Carregando…</p>}>
+        <ConteudoEdicao params={params} />
       </Suspense>
     </div>
   );

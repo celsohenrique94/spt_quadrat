@@ -31,17 +31,30 @@ async function FormularioRegistro({ chaveTabela, tabela }: { chaveTabela: string
   );
 }
 
-export default async function RegistrarOpcaoPage({ params }: PageProps<"/admin/opcoes/[tabela]/registrar">) {
+// O endereço (a tabela) só é lido dentro do <Suspense>: assim a casca da página é a mesma para todas as tabelas
+// e a navegação até ela não espera o servidor. Tabela inexistente ainda mostra a página "não encontrada", mas,
+// como a resposta já começou, com o código 200 em vez de 404.
+async function ConteudoRegistro({ params }: { params: PageProps<"/admin/opcoes/[tabela]/registrar">["params"] }) {
   const { tabela: chaveTabela } = await params;
   const tabela = buscarTabelaOpcao(chaveTabela);
   if (!tabela) notFound();
 
   return (
-    <div className="flex flex-col gap-6">
+    <>
       <BotaoVoltar caminho={`/admin/opcoes/${chaveTabela}`} />
       <CabecalhoPagina secao="Painel Admin" titulo={tabela.titulo} descricao="Registre uma nova opção." />
       <Suspense fallback={<p className="text-sm text-suave">Carregando…</p>}>
         <FormularioRegistro chaveTabela={chaveTabela} tabela={tabela} />
+      </Suspense>
+    </>
+  );
+}
+
+export default function RegistrarOpcaoPage({ params }: PageProps<"/admin/opcoes/[tabela]/registrar">) {
+  return (
+    <div className="flex flex-col gap-6">
+      <Suspense fallback={<p className="text-sm text-suave">Carregando…</p>}>
+        <ConteudoRegistro params={params} />
       </Suspense>
     </div>
   );
