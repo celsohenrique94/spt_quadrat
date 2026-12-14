@@ -1,17 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "@/generated/prisma/client";
 import { salvarElemento } from "@/app/admin/elementos/acoes";
+import { MARCADORES_CACHE } from "@/lib/consulta";
 import { ESTADO_INICIAL_FORMULARIO } from "@/lib/estadoFormulario";
 import { MENSAGENS } from "@/lib/validacoes";
 import { sairDoLogin } from "@/__tests__/loginSimulado";
 
-const { prismaSimulado, refreshSimulado } = vi.hoisted(() => ({
+const { prismaSimulado, refreshSimulado, updateTagSimulado } = vi.hoisted(() => ({
   prismaSimulado: { elementoCampo: { create: vi.fn(), update: vi.fn() } },
   refreshSimulado: vi.fn(),
+  updateTagSimulado: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: prismaSimulado }));
-vi.mock("next/cache", () => ({ refresh: refreshSimulado }));
+vi.mock("next/cache", () => ({ refresh: refreshSimulado, updateTag: updateTagSimulado }));
 
 const ELEMENTO_DIGITADO = {
   codigo: " mf-i ",
@@ -179,5 +181,24 @@ describe("salvarElemento — login", () => {
 
     await expect(salvarElemento("registrar", ESTADO_INICIAL_FORMULARIO, formulario(ELEMENTO_DIGITADO))).rejects.toThrow();
     expect(prismaSimulado.elementoCampo.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("salvarElemento — páginas de consulta", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("depois de salvar, renova na hora as páginas de consulta do assunto", async () => {
+    await salvarElemento("registrar", ESTADO_INICIAL_FORMULARIO, formulario(ELEMENTO_DIGITADO));
+
+    expect(updateTagSimulado).toHaveBeenCalledExactlyOnceWith(MARCADORES_CACHE.elementos);
+  });
+
+  it("não renova nada quando a gravação não acontece", async () => {
+    await salvarElemento("registrar", ESTADO_INICIAL_FORMULARIO, formulario({}));
+
+    expect(prismaSimulado.elementoCampo.create).not.toHaveBeenCalled();
+    expect(updateTagSimulado).not.toHaveBeenCalled();
   });
 });

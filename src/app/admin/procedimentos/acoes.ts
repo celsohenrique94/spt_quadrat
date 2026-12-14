@@ -1,7 +1,8 @@
 "use server";
 
 import { auth } from "@clerk/nextjs/server";
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
+import { MARCADORES_CACHE } from "@/lib/consulta";
 import { CODIGOS_PRISMA, codigoErroPrisma, constraintRecusada } from "@/lib/errosBanco";
 import { MENSAGENS_SUCESSO, type EstadoFormulario, type ModoFormulario } from "@/lib/estadoFormulario";
 import { errosComChaveDoPasso, passosDosValores, valoresDosPassos } from "@/lib/passosFormulario";
@@ -84,6 +85,8 @@ export async function salvarProcedimento(
 
   // Atualiza as listas da tela (o select do Editar passa a mostrar o título novo).
   refresh();
+  // Renova na hora as páginas de consulta que mostram esse assunto.
+  updateTag(MARCADORES_CACHE.procedimentos);
   return {
     situacao: "sucesso",
     mensagem: MENSAGENS_SUCESSO[modo],

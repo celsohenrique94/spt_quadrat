@@ -1,31 +1,20 @@
 import { CabecalhoDetalhe } from "@/components/CabecalhoDetalhe";
 import { ConsultaReferencia } from "@/components/ConsultaReferencia";
+import { EstadoVazio } from "@/components/EstadoVazio";
 import { Etiqueta } from "@/components/Etiqueta";
 import { GaleriaMidias } from "@/components/GaleriaMidias";
-import { ListaPassos, type Passo } from "@/components/ListaPassos";
+import { ListaPassos } from "@/components/ListaPassos";
 import { Observacao } from "@/components/Observacao";
 import { SecaoDetalhe } from "@/components/SecaoDetalhe";
+import type { TutorialConsulta } from "@/lib/consulta";
 
-// Mesmo formato que a tabela tutoriais vai devolver (com a categoria).
 // Civil 3D, ClickUp e outros softwares usam a mesma tabela e o mesmo layout.
-export interface Tutorial {
-  id: number;
-  rotulo: string;
-  titulo: string;
-  slug: string;
-  comando: string | null;
-  descricao: string;
-  linkVideo: string | null;
-  passos: Passo[];
-  observacao: string | null;
-  categoriaTutorial: { nome: string };
-}
 
 interface PropriedadesConsultaTutoriais {
   idBusca: string;
   rotuloBusca: string;
   exemploBusca: string;
-  tutoriais: Tutorial[];
+  tutoriais: TutorialConsulta[];
 }
 
 export function ConsultaTutoriais({
@@ -34,6 +23,8 @@ export function ConsultaTutoriais({
   exemploBusca,
   tutoriais,
 }: PropriedadesConsultaTutoriais) {
+  if (tutoriais.length === 0) return <EstadoVazio mensagem="Nenhum tutorial cadastrado ainda." />;
+
   return (
     <ConsultaReferencia
       idBusca={idBusca}
@@ -56,7 +47,7 @@ export function ConsultaTutoriais({
               ]}
             />
             {tutorial.linkVideo && (
-              <GaleriaMidias midias={[{ tipo: "video", rotulo: "Vídeo do tutorial" }]} />
+              <GaleriaMidias midias={[{ tipo: "video", rotulo: "Vídeo do tutorial", link: tutorial.linkVideo }]} />
             )}
             <SecaoDetalhe titulo="Passo a passo">
               <ListaPassos passos={tutorial.passos} />

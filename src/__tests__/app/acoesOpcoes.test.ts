@@ -1,20 +1,32 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "@/generated/prisma/client";
 import { salvarOpcao } from "@/app/admin/opcoes/acoes";
+import { MARCADORES_CACHE } from "@/lib/consulta";
 import { ESTADO_INICIAL_FORMULARIO as ESTADO_INICIAL } from "@/lib/estadoFormulario";
 import { MENSAGENS } from "@/lib/validacoes";
 import { sairDoLogin } from "@/__tests__/loginSimulado";
 
-const { prismaSimulado, refreshSimulado } = vi.hoisted(() => {
+const { prismaSimulado, refreshSimulado, updateTagSimulado } = vi.hoisted(() => {
   const criarModelo = () => ({ create: vi.fn(), update: vi.fn(), findMany: vi.fn() });
   return {
-    prismaSimulado: { contrato: criarModelo(), equipamento: criarModelo() },
+    prismaSimulado: {
+      tipoElemento: criarModelo(),
+      categoriaElemento: criarModelo(),
+      software: criarModelo(),
+      categoriaTutorial: criarModelo(),
+      contrato: criarModelo(),
+      atividade: criarModelo(),
+      tipoArquivo: criarModelo(),
+      categoriaEquipamento: criarModelo(),
+      equipamento: criarModelo(),
+    },
     refreshSimulado: vi.fn(),
+    updateTagSimulado: vi.fn(),
   };
 });
 
 vi.mock("@/lib/prisma", () => ({ prisma: prismaSimulado }));
-vi.mock("next/cache", () => ({ refresh: refreshSimulado }));
+vi.mock("next/cache", () => ({ refresh: refreshSimulado, updateTag: updateTagSimulado }));
 
 
 function formulario(campos: Record<string, string>) {
@@ -127,5 +139,38 @@ describe("salvarOpcao — login", () => {
 
     await expect(salvarOpcao("contratos", "registrar", ESTADO_INICIAL, formulario({ nome: "ippuc" }))).rejects.toThrow();
     expect(prismaSimulado.contrato.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("salvarOpcao — páginas de consulta", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  // Cada opção aparece nas páginas de um assunto: renomear um contrato muda o que Templates mostra.
+  it.each([
+    ["tipos-elemento", MARCADORES_CACHE.elementos],
+    ["categorias-elemento", MARCADORES_CACHE.elementos],
+    ["softwares", MARCADORES_CACHE.tutoriais],
+    ["categorias-tutorial", MARCADORES_CACHE.tutoriais],
+    ["contratos", MARCADORES_CACHE.templates],
+    ["atividades", MARCADORES_CACHE.templates],
+    ["tipos-arquivo", MARCADORES_CACHE.templates],
+    ["categorias-equipamento", MARCADORES_CACHE.procedimentos],
+    ["equipamentos", MARCADORES_CACHE.procedimentos],
+  ])("salvar em %s renova as páginas de %s", async (tabela, marcador) => {
+    const pai = { "categorias-tutorial": { softwareId: "1" }, equipamentos: { categoriaEquipamentoId: "1" } };
+    const campos = { nome: "Novo Nome", ...pai[tabela as keyof typeof pai] };
+
+    const estado = await salvarOpcao(tabela, "registrar", ESTADO_INICIAL, formulario(campos));
+
+    expect(estado.situacao).toBe("sucesso");
+    expect(updateTagSimulado).toHaveBeenCalledExactlyOnceWith(marcador);
+  });
+
+  it("não renova nada quando a gravação não acontece", async () => {
+    await salvarOpcao("contratos", "registrar", ESTADO_INICIAL, formulario({ nome: "   " }));
+
+    expect(updateTagSimulado).not.toHaveBeenCalled();
   });
 });

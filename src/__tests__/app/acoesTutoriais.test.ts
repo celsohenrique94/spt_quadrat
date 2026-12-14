@@ -1,17 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "@/generated/prisma/client";
 import { salvarTutorial } from "@/app/admin/tutoriais/acoes";
+import { MARCADORES_CACHE } from "@/lib/consulta";
 import { ESTADO_INICIAL_FORMULARIO } from "@/lib/estadoFormulario";
 import { MENSAGENS } from "@/lib/validacoes";
 import { sairDoLogin } from "@/__tests__/loginSimulado";
 
-const { prismaSimulado, refreshSimulado } = vi.hoisted(() => ({
+const { prismaSimulado, refreshSimulado, updateTagSimulado } = vi.hoisted(() => ({
   prismaSimulado: { tutorial: { create: vi.fn(), update: vi.fn() } },
   refreshSimulado: vi.fn(),
+  updateTagSimulado: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: prismaSimulado }));
-vi.mock("next/cache", () => ({ refresh: refreshSimulado }));
+vi.mock("next/cache", () => ({ refresh: refreshSimulado, updateTag: updateTagSimulado }));
 
 const TUTORIAL_DIGITADO = {
   softwareId: "1",
@@ -174,5 +176,24 @@ describe("salvarTutorial — login", () => {
 
     await expect(salvarTutorial("registrar", ESTADO_INICIAL_FORMULARIO, formulario(TUTORIAL_DIGITADO))).rejects.toThrow();
     expect(prismaSimulado.tutorial.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("salvarTutorial — páginas de consulta", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("depois de salvar, renova na hora as páginas de consulta do assunto", async () => {
+    await salvarTutorial("registrar", ESTADO_INICIAL_FORMULARIO, formulario(TUTORIAL_DIGITADO));
+
+    expect(updateTagSimulado).toHaveBeenCalledExactlyOnceWith(MARCADORES_CACHE.tutoriais);
+  });
+
+  it("não renova nada quando a gravação não acontece", async () => {
+    await salvarTutorial("registrar", ESTADO_INICIAL_FORMULARIO, formulario({}));
+
+    expect(prismaSimulado.tutorial.create).not.toHaveBeenCalled();
+    expect(updateTagSimulado).not.toHaveBeenCalled();
   });
 });

@@ -13,8 +13,12 @@ export function ListaPassos({ passos }: { passos: Passo[] }) {
       {passos.map((passo, indice) => {
         const numeroPasso = indice + 1;
         const midiasPasso = [
-          ...(passo.linkFoto ? [{ tipo: "foto" as const, rotulo: `Foto do passo ${numeroPasso}` }] : []),
-          ...(passo.linkVideo ? [{ tipo: "video" as const, rotulo: `Vídeo do passo ${numeroPasso}` }] : []),
+          ...(passo.linkFoto
+            ? [{ tipo: "foto" as const, rotulo: `Foto do passo ${numeroPasso}`, link: passo.linkFoto }]
+            : []),
+          ...(passo.linkVideo
+            ? [{ tipo: "video" as const, rotulo: `Vídeo do passo ${numeroPasso}`, link: passo.linkVideo }]
+            : []),
         ];
 
         return (

@@ -1,0 +1,53 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { ConsultaEquipamentos } from "@/components/ConsultaEquipamentos";
+import type { CategoriaEquipamentoConsulta } from "@/lib/consulta";
+
+function procedimento(id: number, titulo: string) {
+  return {
+    id,
+    titulo,
+    descricao: `Como fazer: ${titulo}.`,
+    software: null,
+    versaoSoftware: null,
+    passos: [{ descricao: "Ligar o aparelho.", linkFoto: null, linkVideo: null }],
+    observacao: null,
+  };
+}
+
+const CATEGORIAS: CategoriaEquipamentoConsulta[] = [
+  {
+    id: 2,
+    nome: "Estação Total",
+    equipamentos: [{ id: 21, nome: "TS 16", procedimentos: [procedimento(5, "Estacionar")] }],
+  },
+  {
+    id: 1,
+    nome: "GNSS",
+    equipamentos: [
+      { id: 11, nome: "i73", procedimentos: [procedimento(1, "Configuração NTRIP")] },
+      { id: 12, nome: "i93", procedimentos: [procedimento(2, "Base e Rover"), procedimento(3, "Configuração NTRIP")] },
+    ],
+  },
+];
+
+describe("ConsultaEquipamentos", () => {
+  it("ao trocar de categoria volta para o primeiro equipamento dela e mostra só os procedimentos dele", async () => {
+    const usuario = userEvent.setup();
+    render(<ConsultaEquipamentos categorias={CATEGORIAS} />);
+
+    expect(screen.getByRole("button", { name: "TS 16" })).toHaveAttribute("aria-pressed", "true");
+
+    await usuario.click(screen.getByRole("button", { name: "GNSS" }));
+    expect(screen.getByRole("button", { name: "i73" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: /Base e Rover/ })).not.toBeInTheDocument();
+
+    await usuario.click(screen.getByRole("button", { name: "i93" }));
+    expect(screen.getByRole("button", { name: /Base e Rover/ })).toBeInTheDocument();
+
+    await usuario.click(screen.getByRole("button", { name: "Estação Total" }));
+    expect(screen.getByRole("button", { name: "TS 16" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: "i93" })).not.toBeInTheDocument();
+  });
+});

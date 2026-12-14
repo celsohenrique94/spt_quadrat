@@ -19,3 +19,17 @@ export function problemaNaImagem(arquivo: File) {
   if (arquivo.size > TAMANHO_MAXIMO_IMAGEM) return MENSAGENS_IMAGEM.grande;
   return undefined;
 }
+
+// Miniatura das páginas de consulta: o Cloudinary entrega a imagem reduzida (até 1200 px de largura, sem
+// aumentar as menores) e no formato e na qualidade mais leves para cada navegador, então uma foto grande
+// tirada no celular não pesa na página. Links de outros sites ficam como estão.
+const TRANSFORMACAO_MINIATURA = "f_auto,q_auto,w_1200,c_limit";
+
+export function linkMiniatura(link: string) {
+  if (!URL.canParse(link)) return link;
+  const endereco = new URL(link);
+  // Endereço do Cloudinary: /<conta>/image/upload/<arquivo>.
+  const [, , tipo, entrega] = endereco.pathname.split("/");
+  const imagemDoCloudinary = endereco.hostname === "res.cloudinary.com" && tipo === "image" && entrega === "upload";
+  return imagemDoCloudinary ? link.replace("/image/upload/", `/image/upload/${TRANSFORMACAO_MINIATURA}/`) : link;
+}

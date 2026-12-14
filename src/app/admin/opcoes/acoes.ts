@@ -1,11 +1,26 @@
 "use server";
 
 import { auth } from "@clerk/nextjs/server";
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
+import { MARCADORES_CACHE } from "@/lib/consulta";
 import { CODIGOS_PRISMA, codigoErroPrisma } from "@/lib/errosBanco";
 import { MENSAGENS_SUCESSO, type EstadoFormulario, type ModoFormulario } from "@/lib/estadoFormulario";
+import type { ChaveTabelaOpcao } from "@/lib/listaTabelasOpcoes";
 import { buscarTabelaOpcao } from "@/lib/tabelasOpcoes";
 import { MENSAGENS, opcaoSelecionada } from "@/lib/validacoes";
+
+// Assunto das páginas de consulta que mostram o nome de cada opção (ex.: o contrato aparece em Templates).
+const ASSUNTO_POR_TABELA: Record<ChaveTabelaOpcao, string> = {
+  "tipos-elemento": MARCADORES_CACHE.elementos,
+  "categorias-elemento": MARCADORES_CACHE.elementos,
+  softwares: MARCADORES_CACHE.tutoriais,
+  "categorias-tutorial": MARCADORES_CACHE.tutoriais,
+  contratos: MARCADORES_CACHE.templates,
+  atividades: MARCADORES_CACHE.templates,
+  "tipos-arquivo": MARCADORES_CACHE.templates,
+  "categorias-equipamento": MARCADORES_CACHE.procedimentos,
+  equipamentos: MARCADORES_CACHE.procedimentos,
+};
 
 export async function salvarOpcao(
   chaveTabela: string,
@@ -49,6 +64,8 @@ export async function salvarOpcao(
 
   // Atualiza as listas da tela (o select do Editar passa a mostrar o nome novo).
   refresh();
+  // Renova na hora as páginas de consulta que mostram essa opção. A chave já foi conferida por buscarTabelaOpcao.
+  updateTag(ASSUNTO_POR_TABELA[chaveTabela as ChaveTabelaOpcao]);
   return {
     situacao: "sucesso",
     mensagem: MENSAGENS_SUCESSO[modo],

@@ -1,17 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "@/generated/prisma/client";
 import { salvarProcedimento } from "@/app/admin/procedimentos/acoes";
+import { MARCADORES_CACHE } from "@/lib/consulta";
 import { ESTADO_INICIAL_FORMULARIO } from "@/lib/estadoFormulario";
 import { MENSAGENS } from "@/lib/validacoes";
 import { sairDoLogin } from "@/__tests__/loginSimulado";
 
-const { prismaSimulado, refreshSimulado } = vi.hoisted(() => ({
+const { prismaSimulado, refreshSimulado, updateTagSimulado } = vi.hoisted(() => ({
   prismaSimulado: { procedimentoEquipamento: { create: vi.fn(), update: vi.fn() } },
   refreshSimulado: vi.fn(),
+  updateTagSimulado: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: prismaSimulado }));
-vi.mock("next/cache", () => ({ refresh: refreshSimulado }));
+vi.mock("next/cache", () => ({ refresh: refreshSimulado, updateTag: updateTagSimulado }));
 
 const PROCEDIMENTO_DIGITADO = {
   categoriaEquipamentoId: "1",
@@ -174,5 +176,24 @@ describe("salvarProcedimento — login", () => {
 
     await expect(salvarProcedimento("registrar", ESTADO_INICIAL_FORMULARIO, formulario(PROCEDIMENTO_DIGITADO))).rejects.toThrow();
     expect(prismaSimulado.procedimentoEquipamento.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("salvarProcedimento — páginas de consulta", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("depois de salvar, renova na hora as páginas de consulta do assunto", async () => {
+    await salvarProcedimento("registrar", ESTADO_INICIAL_FORMULARIO, formulario(PROCEDIMENTO_DIGITADO));
+
+    expect(updateTagSimulado).toHaveBeenCalledExactlyOnceWith(MARCADORES_CACHE.procedimentos);
+  });
+
+  it("não renova nada quando a gravação não acontece", async () => {
+    await salvarProcedimento("registrar", ESTADO_INICIAL_FORMULARIO, formulario({}));
+
+    expect(prismaSimulado.procedimentoEquipamento.create).not.toHaveBeenCalled();
+    expect(updateTagSimulado).not.toHaveBeenCalled();
   });
 });
