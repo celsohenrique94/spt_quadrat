@@ -1,0 +1,35 @@
+name: CI
+
+# Confere cada push: os testes simulam o banco e o Clerk, então nenhuma chave secreta é necessária.
+# Os testes de ponta a ponta (E2E) rodam só no computador, com `npm run test:e2e`.
+on: push
+
+jobs:
+  conferir:
+    name: Tipos, lint e testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Gerar o cliente do Prisma
+        run: npx prisma generate
+
+      # PageProps e LayoutProps são criados pelo Next.js em .next/, que não existe numa cópia nova.
+      - name: Conferir os tipos
+        run: |
+          npx next typegen
+          npx tsc --noEmit
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Testes
+        run: npm test

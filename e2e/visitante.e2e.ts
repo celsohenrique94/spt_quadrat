@@ -1,0 +1,47 @@
+import { expect, test } from "@playwright/test";
+import { MARCADOR_BANCO_TESTES } from "./dadosIniciais";
+
+const PAGINAS_CONSULTA = [
+  ["/", "Sistema de Padronização Topográfica"],
+  ["/manual-campo", "Códigos e Elementos"],
+  ["/manual-campo/equipamentos", "Equipamentos e Procedimentos"],
+  ["/manual-desenho", "Civil 3D"],
+  ["/manual-desenho/procedimentos", "Procedimentos de Desenho"],
+  ["/manual-desenho/templates", "Templates e Materiais"],
+  ["/manual-desenho/clickup", "ClickUp"],
+] as const;
+
+test.describe("visitante, sem login", () => {
+  for (const [endereco, titulo] of PAGINAS_CONSULTA) {
+    test(`abre ${endereco}`, async ({ page }) => {
+      await page.goto(endereco);
+
+      await expect(page.getByRole("heading", { level: 1, name: titulo })).toBeVisible();
+      await expect(page.getByText("Não foi possível carregar esta página")).toHaveCount(0);
+    });
+  }
+
+  test("busca sem acento e avisa quando não encontra nada", async ({ page }) => {
+    await page.goto("/manual-campo");
+    const busca = page.getByLabel("Buscar código ou elemento");
+
+    await busca.fill("onibus");
+    await expect(page.getByText("1 resultado", { exact: true })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Resultados" })).toContainText(MARCADOR_BANCO_TESTES.nome);
+
+    await busca.fill("xyz");
+    await expect(page.getByText("Nenhum resultado para “xyz”.")).toBeVisible();
+  });
+
+  test("mostra o aviso de lista vazia quando o assunto não tem cadastro", async ({ page }) => {
+    await page.goto("/manual-desenho/clickup");
+
+    await expect(page.getByText("Nenhum tutorial cadastrado ainda.")).toBeVisible();
+  });
+
+  test("o painel pede login", async ({ page }) => {
+    await page.goto("/admin/templates/registrar");
+
+    await expect(page).toHaveURL(/\/entrar/);
+  });
+});

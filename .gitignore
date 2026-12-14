@@ -42,3 +42,8 @@ next-env.d.ts
 
 # prisma (código gerado pelo prisma generate)
 /src/generated/prisma
+
+# playwright (E2E)
+/playwright-report/
+/test-results/
+/e2e/.autenticacao/
