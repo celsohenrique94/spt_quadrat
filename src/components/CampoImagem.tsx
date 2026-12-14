@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { enviarImagem } from "@/app/admin/acoesImagem";
 import { CampoTexto } from "@/components/CampoFormulario";
 import { MENSAGENS_IMAGEM, TIPOS_IMAGEM_ACEITOS, problemaNaImagem } from "@/lib/imagens";
@@ -27,8 +27,18 @@ export function CampoImagem({ valorInicial = "", erro, ocupaLinhaInteira, ...cam
   const [erroEnvio, definirErroEnvio] = useState<string>();
   const [linkSemPrevia, definirLinkSemPrevia] = useState<string>();
   const seletorArquivo = useRef<HTMLInputElement>(null);
+  const refLink = useRef<HTMLInputElement>(null);
 
   const exibirPrevia = /^https?:\/\/\S+$/.test(link) && link !== linkSemPrevia;
+
+  // Link digitado antes de a página carregar (internet lenta): o React não viu a digitação e, ao desenhar a tela
+  // de novo, voltaria ao link antigo. Por isso o link é lido do campo quando a página fica pronta.
+  const lerLinkDoCampo = useEffectEvent(() => {
+    if (refLink.current) definirLink(refLink.current.value);
+  });
+  useEffect(() => {
+    lerLinkDoCampo();
+  }, []);
 
   async function enviarArquivo(arquivo: File) {
     const problema = problemaNaImagem(arquivo);
@@ -56,6 +66,7 @@ export function CampoImagem({ valorInicial = "", erro, ocupaLinhaInteira, ...cam
     <div className={`flex flex-col gap-2 ${ocupaLinhaInteira ? "sm:col-span-2" : ""}`}>
       <CampoTexto
         {...campo}
+        ref={refLink}
         tipo="url"
         valor={link}
         aoMudar={(novoLink) => {

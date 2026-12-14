@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useLayoutEffect } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CampoImagem } from "@/components/CampoImagem";
 import { MENSAGENS_IMAGEM, TAMANHO_MAXIMO_IMAGEM, type ResultadoEnvioImagem } from "@/lib/imagens";
@@ -103,5 +104,28 @@ describe("CampoImagem", () => {
     await usuario.clear(screen.getByLabelText(/Link da foto/));
     await usuario.type(screen.getByLabelText(/Link da foto/), "https://exemplo.com/foto.png");
     expect(screen.getByRole("img", { name: "Prévia: Link da foto" })).toBeInTheDocument();
+  });
+
+  it("link digitado antes de a página carregar é lido quando ela fica pronta, e não volta ao valor antigo", async () => {
+    // Roda antes do campo ficar pronto: faz o papel de quem digita com a página ainda carregando.
+    function ComLinkDigitadoAntes() {
+      useLayoutEffect(() => {
+        (document.getElementById("foto") as HTMLInputElement).value = LINK_ENVIADO;
+      }, []);
+      return (
+        <form>
+          <CampoImagem id="foto" nome="linkFoto" rotulo="Link da foto" opcional valorInicial="https://exemplo.com/antiga.png" />
+        </form>
+      );
+    }
+    const usuario = userEvent.setup();
+    render(<ComLinkDigitadoAntes />);
+
+    await vi.waitFor(() => expect(screen.getByRole("img", { name: "Prévia: Link da foto" })).toHaveAttribute("src", LINK_ENVIADO));
+    // Um novo desenho da tela (aqui, a falha de um envio) não pode trazer o link antigo de volta.
+    enviarImagemSimulado.mockResolvedValue({ erro: MENSAGENS_IMAGEM.falhaEnvio });
+    await usuario.upload(seletorArquivo(), new File(["x"], "foto.png", { type: "image/png" }));
+    expect(await screen.findByText(MENSAGENS_IMAGEM.falhaEnvio)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Link da foto/)).toHaveValue(LINK_ENVIADO);
   });
 });

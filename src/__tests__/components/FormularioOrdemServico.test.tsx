@@ -317,6 +317,40 @@ describe("FormularioOrdemServico — dados do cliente só depois do documento", 
     expect(screen.getByLabelText("Nome ou razão social")).toHaveAttribute("readonly");
     expect(screen.getByText("Preencha o CPF ou CNPJ para liberar os dados do cliente.")).toBeInTheDocument();
   });
+
+  it("no Editar, trocar para um documento sem cadastro apaga os dados do cliente da OS, e voltar ao dele os traz do cadastro", async () => {
+    const usuario = userEvent.setup();
+    const buscarCliente = vi.fn<BuscarCliente>(async (documento) => (documento === "52998224725" ? CLIENTE_CADASTRADO : null));
+    render(
+      <FormularioOrdemServico
+        acao={vi.fn<Acao>()}
+        modo="editar"
+        opcoes={OPCOES}
+        buscarCliente={buscarCliente}
+        valoresSalvos={OS_SALVA}
+      />,
+    );
+    const cpfCnpj = screen.getByLabelText("CPF ou CNPJ");
+    // Abrir o Editar não mostra o aviso de cliente achado pela busca.
+    expect(screen.queryByText(/Cliente já cadastrado/)).not.toBeInTheDocument();
+
+    await usuario.clear(cpfCnpj);
+    await usuario.type(cpfCnpj, "11.222.333/0001-81");
+    await vi.waitFor(() => expect(screen.getByLabelText("Nome ou razão social")).not.toHaveAttribute("readonly"));
+    for (const rotulo of ROTULOS_CLIENTE) expect(screen.getByLabelText(rotulo)).toHaveValue("");
+
+    // Daí em diante vale a regra do Registrar: o que foi digitado à mão não é apagado ao trocar o documento.
+    await usuario.type(screen.getByLabelText("Nome ou razão social"), "Empresa Nova");
+    await usuario.clear(cpfCnpj);
+    await usuario.type(cpfCnpj, "11.444.777/0001-61");
+    await vi.waitFor(() => expect(buscarCliente).toHaveBeenLastCalledWith("11444777000161"));
+    expect(screen.getByLabelText("Nome ou razão social")).toHaveValue("Empresa Nova");
+
+    await usuario.clear(cpfCnpj);
+    await usuario.type(cpfCnpj, "529.982.247-25");
+    await screen.findByText(/Cliente já cadastrado/);
+    expect(screen.getByLabelText("Nome ou razão social")).toHaveValue("João da Silva");
+  });
 });
 
 describe("FormularioOrdemServico — cadastros que faltam", () => {

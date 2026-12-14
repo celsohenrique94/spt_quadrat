@@ -164,6 +164,8 @@ export function FormularioOrdemServico({
     email: valoresSalvos.email ?? "",
   });
   const [clienteEncontrado, definirClienteEncontrado] = useState(false);
+  // No Editar, os dados do cliente começam com os da OS gravada: ao trocar o documento, eles são de outro cliente.
+  const clienteDaOsGravada = useRef(modo === "editar");
   const [buscaFalhou, definirBuscaFalhou] = useState(false);
   const [dataInicio, definirDataInicio] = useState(valoresSalvos.dataInicio ?? "");
   const [prazoDias, definirPrazoDias] = useState(valoresSalvos.prazoDias ?? "");
@@ -211,7 +213,8 @@ export function FormularioOrdemServico({
     if (documento === documentoProcurado.current) return;
     documentoProcurado.current = documento;
     // Os dados preenchidos pela busca são do documento anterior: não podem ser gravados como de outro cliente.
-    if (clienteEncontrado) definirCliente(CLIENTE_VAZIO);
+    if (clienteEncontrado || clienteDaOsGravada.current) definirCliente(CLIENTE_VAZIO);
+    clienteDaOsGravada.current = false;
     definirClienteEncontrado(false);
     definirBuscaFalhou(false);
     if (!cpfCnpjValido(documento)) return;
