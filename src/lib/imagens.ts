@@ -10,6 +10,7 @@ export const MENSAGENS_IMAGEM = {
   tipoInvalido: "Use uma imagem JPG, PNG ou WebP.",
   grande: "Use uma imagem de até 5 MB.",
   falhaEnvio: "Não foi possível enviar a imagem. Tente de novo.",
+  sessaoEncerrada: "Sua sessão terminou. Entre de novo em outra aba e depois envie a imagem.",
 };
 
 export type ResultadoEnvioImagem = { link: string } | { erro: string };

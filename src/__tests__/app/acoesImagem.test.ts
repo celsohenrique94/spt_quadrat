@@ -62,11 +62,13 @@ describe("enviarImagem", () => {
 });
 
 describe("enviarImagem — login", () => {
-  it("recusa quem não entrou no painel, sem enviar nada", async () => {
+  it("quando a sessão terminou, avisa na tela e não envia nada", async () => {
     vi.clearAllMocks();
     sairDoLogin();
 
-    await expect(enviarImagem(formularioComArquivo(new File(["x"], "a.png", { type: "image/png" })))).rejects.toThrow();
+    const resultado = await enviarImagem(formularioComArquivo(new File(["x"], "a.png", { type: "image/png" })));
+
+    expect(resultado).toEqual({ erro: MENSAGENS_IMAGEM.sessaoEncerrada });
     expect(cloudinarySimulado.uploader.upload).not.toHaveBeenCalled();
   });
 });

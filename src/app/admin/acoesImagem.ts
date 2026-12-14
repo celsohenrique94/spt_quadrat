@@ -7,9 +7,10 @@ import { MENSAGENS_IMAGEM, problemaNaImagem, type ResultadoEnvioImagem } from "@
 const PASTA_IMAGENS = "imagens";
 
 export async function enviarImagem(formulario: FormData): Promise<ResultadoEnvioImagem> {
-  // Só quem entrou no painel pode gravar. As páginas também são protegidas (src/proxy.ts), mas a ação
-  // pode ser chamada direto, sem passar pela página.
-  await auth.protect();
+  // Só quem entrou no painel pode enviar. As páginas também são protegidas (src/proxy.ts), mas a ação pode
+  // ser chamada direto, sem passar pela página. Se a sessão terminou, a tela mostra o aviso em vez de quebrar.
+  const { userId } = await auth();
+  if (!userId) return { erro: MENSAGENS_IMAGEM.sessaoEncerrada };
   const arquivo = formulario.get("imagem");
   if (!(arquivo instanceof File)) return { erro: MENSAGENS_IMAGEM.tipoInvalido };
   // A tela já confere, mas o servidor confere de novo: o envio pode não ter vindo da tela.

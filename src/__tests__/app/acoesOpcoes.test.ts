@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "@/generated/prisma/client";
 import { salvarOpcao } from "@/app/admin/opcoes/acoes";
 import { MARCADORES_CACHE } from "@/lib/consulta";
-import { ESTADO_INICIAL_FORMULARIO as ESTADO_INICIAL } from "@/lib/estadoFormulario";
+import { ESTADO_INICIAL_FORMULARIO as ESTADO_INICIAL, MENSAGENS_FALHA } from "@/lib/estadoFormulario";
 import { MENSAGENS } from "@/lib/validacoes";
 import { sairDoLogin } from "@/__tests__/loginSimulado";
 
@@ -115,12 +115,16 @@ describe("salvarOpcao", () => {
     expect(semRegistro.erros).toEqual({ id: MENSAGENS.selecione });
   });
 
-  it("não esconde erros inesperados do banco", async () => {
-    prismaSimulado.contrato.create.mockRejectedValueOnce(new Error("conexão perdida"));
+  it("quando o banco falha de um jeito que não sabe apontar, avisa na tela, mantém o que foi digitado e registra o detalhe no servidor", async () => {
+    const registroErro = vi.spyOn(console, "error").mockImplementation(() => {});
+    const erro = new Error("conexão perdida");
+    prismaSimulado.contrato.create.mockRejectedValueOnce(erro);
 
-    await expect(
-      salvarOpcao("contratos", "registrar", ESTADO_INICIAL, formulario({ nome: "ippuc" })),
-    ).rejects.toThrow("conexão perdida");
+    const estado = await salvarOpcao("contratos", "registrar", ESTADO_INICIAL, formulario({ nome: "ippuc" }));
+
+    expect(estado).toEqual({ situacao: "erro", mensagem: MENSAGENS_FALHA.salvar, erros: {}, valores: { nome: "ippuc" } });
+    expect(registroErro).toHaveBeenCalledWith(expect.any(String), erro);
+    registroErro.mockRestore();
   });
 
   it("recusa tabela que não existe, inclusive nomes herdados de objeto", async () => {
@@ -133,11 +137,18 @@ describe("salvarOpcao", () => {
 });
 
 describe("salvarOpcao — login", () => {
-  it("recusa quem não entrou no painel, sem gravar nada", async () => {
+  it("quando a sessão terminou, avisa na tela, mantém o que foi digitado e não grava nada", async () => {
     vi.clearAllMocks();
     sairDoLogin();
 
-    await expect(salvarOpcao("contratos", "registrar", ESTADO_INICIAL, formulario({ nome: "ippuc" }))).rejects.toThrow();
+    const estado = await salvarOpcao("contratos", "registrar", ESTADO_INICIAL, formulario({ nome: "ippuc" }));
+
+    expect(estado).toEqual({
+      situacao: "erro",
+      mensagem: MENSAGENS_FALHA.sessaoEncerrada,
+      erros: {},
+      valores: { nome: "ippuc" },
+    });
     expect(prismaSimulado.contrato.create).not.toHaveBeenCalled();
   });
 });

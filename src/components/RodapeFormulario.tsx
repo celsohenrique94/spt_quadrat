@@ -10,8 +10,11 @@ export function RodapeFormulario({ estado, enviando }: { estado: EstadoFormulari
       >
         {enviando ? "Salvando…" : "Salvar"}
       </button>
-      <p aria-live="polite" className="text-sm font-semibold text-sucesso">
-        {estado.situacao === "sucesso" && estado.mensagem}
+      <p
+        aria-live="polite"
+        className={`text-sm font-semibold ${estado.situacao === "erro" ? "text-erro" : "text-sucesso"}`}
+      >
+        {estado.mensagem}
       </p>
     </div>
   );

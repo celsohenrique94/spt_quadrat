@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { FormularioOpcao } from "@/components/FormularioOpcao";
-import type { EstadoFormulario } from "@/lib/estadoFormulario";
+import { MENSAGENS_FALHA, falhaGeral, type EstadoFormulario } from "@/lib/estadoFormulario";
 import { salvarEAguardarResposta } from "@/__tests__/auxiliaresFormulario";
 
 type Acao = (estado: EstadoFormulario, formulario: FormData) => Promise<EstadoFormulario>;
@@ -34,6 +34,20 @@ describe("FormularioOpcao — Registrar", () => {
     expect(screen.getByLabelText("Nome")).toHaveValue("ippuc");
     expect(screen.getByLabelText("Nome")).toHaveAccessibleDescription('Já existe "IPPUC".');
     expect(screen.queryByText("Registro concluído.")).not.toBeInTheDocument();
+  });
+
+  it("quando não consegue salvar, mostra o aviso em vermelho e mantém o que foi digitado", async () => {
+    const usuario = userEvent.setup();
+    const acao = vi.fn<Acao>(async (_estado, formulario) =>
+      falhaGeral(MENSAGENS_FALHA.salvar, { nome: String(formulario.get("nome")) }),
+    );
+    render(<FormularioOpcao acao={acao} modo="registrar" exemplo="Ex.: IPPUC" />);
+
+    await usuario.type(screen.getByLabelText("Nome"), "ippuc");
+    await salvarEAguardarResposta(usuario, acao);
+
+    expect(await screen.findByText(MENSAGENS_FALHA.salvar)).toHaveClass("text-erro");
+    expect(screen.getByLabelText("Nome")).toHaveValue("ippuc");
   });
 
   it("mostra a mensagem verde de sucesso e limpa o campo para o próximo registro", async () => {

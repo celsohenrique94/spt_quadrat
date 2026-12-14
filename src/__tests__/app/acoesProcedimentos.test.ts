@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "@/generated/prisma/client";
 import { salvarProcedimento } from "@/app/admin/procedimentos/acoes";
 import { MARCADORES_CACHE } from "@/lib/consulta";
-import { ESTADO_INICIAL_FORMULARIO } from "@/lib/estadoFormulario";
+import { ESTADO_INICIAL_FORMULARIO, MENSAGENS_FALHA } from "@/lib/estadoFormulario";
 import { MENSAGENS } from "@/lib/validacoes";
 import { sairDoLogin } from "@/__tests__/loginSimulado";
 
@@ -130,13 +130,21 @@ describe("salvarProcedimento", () => {
     expect(estado.erros).toEqual({ equipamentoId: MENSAGENS.selecione });
   });
 
-  it("não esconde recusas que não sabe apontar", async () => {
+  it("quando o banco falha de um jeito que não sabe apontar, avisa na tela, mantém o que foi digitado e registra o detalhe no servidor", async () => {
+    const registroErro = vi.spyOn(console, "error").mockImplementation(() => {});
     const erro = erroDoBanco("P2002", "uq_desconhecida");
     prismaSimulado.procedimentoEquipamento.create.mockRejectedValueOnce(erro);
 
-    await expect(
-      salvarProcedimento("registrar", ESTADO_INICIAL_FORMULARIO, formulario(PROCEDIMENTO_DIGITADO)),
-    ).rejects.toBe(erro);
+    const estado = await salvarProcedimento("registrar", ESTADO_INICIAL_FORMULARIO, formulario(PROCEDIMENTO_DIGITADO));
+
+    expect(estado).toEqual({
+      situacao: "erro",
+      mensagem: MENSAGENS_FALHA.salvar,
+      erros: {},
+      valores: PROCEDIMENTO_DIGITADO,
+    });
+    expect(registroErro).toHaveBeenCalledWith(expect.any(String), erro);
+    registroErro.mockRestore();
   });
 
   it("edita o procedimento escolhido, podendo mudar o equipamento", async () => {
@@ -170,11 +178,18 @@ describe("salvarProcedimento", () => {
 });
 
 describe("salvarProcedimento — login", () => {
-  it("recusa quem não entrou no painel, sem gravar nada", async () => {
+  it("quando a sessão terminou, avisa na tela, mantém o que foi digitado e não grava nada", async () => {
     vi.clearAllMocks();
     sairDoLogin();
 
-    await expect(salvarProcedimento("registrar", ESTADO_INICIAL_FORMULARIO, formulario(PROCEDIMENTO_DIGITADO))).rejects.toThrow();
+    const estado = await salvarProcedimento("registrar", ESTADO_INICIAL_FORMULARIO, formulario(PROCEDIMENTO_DIGITADO));
+
+    expect(estado).toEqual({
+      situacao: "erro",
+      mensagem: MENSAGENS_FALHA.sessaoEncerrada,
+      erros: {},
+      valores: PROCEDIMENTO_DIGITADO,
+    });
     expect(prismaSimulado.procedimentoEquipamento.create).not.toHaveBeenCalled();
   });
 });

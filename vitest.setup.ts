@@ -4,14 +4,10 @@ import { createElement, type ReactNode } from "react";
 import { afterEach, vi } from "vitest";
 import { loginSimulado } from "@/__tests__/loginSimulado";
 
-// Clerk simulado (ver src/__tests__/loginSimulado.ts). No servidor, `auth.protect()` recusa quem não
-// entrou, como o de verdade; na tela, <Show> mostra o conteúdo conforme o login.
+// Clerk simulado (ver src/__tests__/loginSimulado.ts). No servidor, `auth()` não traz usuário para quem
+// não entrou, como o de verdade; na tela, <Show> mostra o conteúdo conforme o login.
 vi.mock("@clerk/nextjs/server", () => ({
-  auth: Object.assign(async () => ({ userId: loginSimulado.logado ? "usuario_teste" : null }), {
-    protect: async () => {
-      if (!loginSimulado.logado) throw new Error("Não autenticado (401).");
-    },
-  }),
+  auth: async () => ({ userId: loginSimulado.logado ? "usuario_teste" : null }),
 }));
 
 vi.mock("@clerk/nextjs", () => ({

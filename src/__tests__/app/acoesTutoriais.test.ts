@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "@/generated/prisma/client";
 import { salvarTutorial } from "@/app/admin/tutoriais/acoes";
 import { MARCADORES_CACHE } from "@/lib/consulta";
-import { ESTADO_INICIAL_FORMULARIO } from "@/lib/estadoFormulario";
+import { ESTADO_INICIAL_FORMULARIO, MENSAGENS_FALHA } from "@/lib/estadoFormulario";
 import { MENSAGENS } from "@/lib/validacoes";
 import { sairDoLogin } from "@/__tests__/loginSimulado";
 
@@ -133,13 +133,21 @@ describe("salvarTutorial", () => {
     expect(estado.erros).toEqual({ categoriaTutorialId: MENSAGENS.selecione });
   });
 
-  it("não esconde recusas que não sabe apontar", async () => {
+  it("quando o banco falha de um jeito que não sabe apontar, avisa na tela, mantém o que foi digitado e registra o detalhe no servidor", async () => {
+    const registroErro = vi.spyOn(console, "error").mockImplementation(() => {});
     const erro = erroDoBanco("P2002", "uq_desconhecida");
     prismaSimulado.tutorial.create.mockRejectedValueOnce(erro);
 
-    await expect(
-      salvarTutorial("registrar", ESTADO_INICIAL_FORMULARIO, formulario(TUTORIAL_DIGITADO)),
-    ).rejects.toBe(erro);
+    const estado = await salvarTutorial("registrar", ESTADO_INICIAL_FORMULARIO, formulario(TUTORIAL_DIGITADO));
+
+    expect(estado).toEqual({
+      situacao: "erro",
+      mensagem: MENSAGENS_FALHA.salvar,
+      erros: {},
+      valores: TUTORIAL_DIGITADO,
+    });
+    expect(registroErro).toHaveBeenCalledWith(expect.any(String), erro);
+    registroErro.mockRestore();
   });
 
   it("edita o tutorial escolhido, trocando a lista de passos inteira", async () => {
@@ -170,11 +178,18 @@ describe("salvarTutorial", () => {
 });
 
 describe("salvarTutorial — login", () => {
-  it("recusa quem não entrou no painel, sem gravar nada", async () => {
+  it("quando a sessão terminou, avisa na tela, mantém o que foi digitado e não grava nada", async () => {
     vi.clearAllMocks();
     sairDoLogin();
 
-    await expect(salvarTutorial("registrar", ESTADO_INICIAL_FORMULARIO, formulario(TUTORIAL_DIGITADO))).rejects.toThrow();
+    const estado = await salvarTutorial("registrar", ESTADO_INICIAL_FORMULARIO, formulario(TUTORIAL_DIGITADO));
+
+    expect(estado).toEqual({
+      situacao: "erro",
+      mensagem: MENSAGENS_FALHA.sessaoEncerrada,
+      erros: {},
+      valores: TUTORIAL_DIGITADO,
+    });
     expect(prismaSimulado.tutorial.create).not.toHaveBeenCalled();
   });
 });

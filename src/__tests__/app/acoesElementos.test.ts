@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "@/generated/prisma/client";
 import { salvarElemento } from "@/app/admin/elementos/acoes";
 import { MARCADORES_CACHE } from "@/lib/consulta";
-import { ESTADO_INICIAL_FORMULARIO } from "@/lib/estadoFormulario";
+import { ESTADO_INICIAL_FORMULARIO, MENSAGENS_FALHA } from "@/lib/estadoFormulario";
 import { MENSAGENS } from "@/lib/validacoes";
 import { sairDoLogin } from "@/__tests__/loginSimulado";
 
@@ -132,13 +132,21 @@ describe("salvarElemento", () => {
     expect(estado.erros).toEqual({ categoriaElementoId: MENSAGENS.selecione });
   });
 
-  it("não esconde recusas que não sabe apontar", async () => {
+  it("quando o banco falha de um jeito que não sabe apontar, avisa na tela, mantém o que foi digitado e registra o detalhe no servidor", async () => {
+    const registroErro = vi.spyOn(console, "error").mockImplementation(() => {});
     const erro = erroDoBanco("P2002", "uq_desconhecida");
     prismaSimulado.elementoCampo.create.mockRejectedValueOnce(erro);
 
-    await expect(
-      salvarElemento("registrar", ESTADO_INICIAL_FORMULARIO, formulario(ELEMENTO_DIGITADO)),
-    ).rejects.toBe(erro);
+    const estado = await salvarElemento("registrar", ESTADO_INICIAL_FORMULARIO, formulario(ELEMENTO_DIGITADO));
+
+    expect(estado).toEqual({
+      situacao: "erro",
+      mensagem: MENSAGENS_FALHA.salvar,
+      erros: {},
+      valores: ELEMENTO_DIGITADO,
+    });
+    expect(registroErro).toHaveBeenCalledWith(expect.any(String), erro);
+    registroErro.mockRestore();
   });
 
   it("edita o elemento escolhido e a representação dele na mesma gravação", async () => {
@@ -175,11 +183,18 @@ describe("salvarElemento", () => {
 });
 
 describe("salvarElemento — login", () => {
-  it("recusa quem não entrou no painel, sem gravar nada", async () => {
+  it("quando a sessão terminou, avisa na tela, mantém o que foi digitado e não grava nada", async () => {
     vi.clearAllMocks();
     sairDoLogin();
 
-    await expect(salvarElemento("registrar", ESTADO_INICIAL_FORMULARIO, formulario(ELEMENTO_DIGITADO))).rejects.toThrow();
+    const estado = await salvarElemento("registrar", ESTADO_INICIAL_FORMULARIO, formulario(ELEMENTO_DIGITADO));
+
+    expect(estado).toEqual({
+      situacao: "erro",
+      mensagem: MENSAGENS_FALHA.sessaoEncerrada,
+      erros: {},
+      valores: ELEMENTO_DIGITADO,
+    });
     expect(prismaSimulado.elementoCampo.create).not.toHaveBeenCalled();
   });
 });
