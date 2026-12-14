@@ -24,6 +24,8 @@ interface DadosCliente {
   email: string;
 }
 
+const CLIENTE_VAZIO: DadosCliente = { nome: "", contato: "", telefone: "", email: "" };
+
 interface PropriedadesFormularioOrdemServico {
   acao: (estado: EstadoFormulario, formulario: FormData) => Promise<EstadoFormulario>;
   modo: ModoFormulario;
@@ -85,6 +87,8 @@ export function FormularioOrdemServico({
     const documento = limparCpfCnpj(cpfCnpjDigitado);
     if (documento === documentoProcurado.current) return;
     documentoProcurado.current = documento;
+    // Os dados preenchidos pela busca são do documento anterior: não podem ser gravados como de outro cliente.
+    if (clienteEncontrado) definirCliente(CLIENTE_VAZIO);
     definirClienteEncontrado(false);
     if (!cpfCnpjValido(documento)) return;
     const encontrado = await buscarCliente(documento);

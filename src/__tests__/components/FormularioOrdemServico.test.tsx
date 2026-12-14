@@ -88,6 +88,50 @@ describe("FormularioOrdemServico — cliente já cadastrado", () => {
     expect(screen.getByLabelText("Nome ou razão social")).toHaveValue("João da Silva Ltda");
   });
 
+  it("trocar para um documento sem cadastro (ou inválido) limpa os dados que vieram da busca", async () => {
+    const usuario = userEvent.setup();
+    renderizarRegistro(
+      vi.fn<BuscarCliente>(async (documento) => (documento === "52998224725" ? CLIENTE_CADASTRADO : null)),
+    );
+    const cpfCnpj = screen.getByLabelText("CPF ou CNPJ");
+
+    await usuario.type(cpfCnpj, "52998224725");
+    await usuario.tab();
+    await screen.findByText(/Cliente já cadastrado/);
+    await usuario.clear(cpfCnpj);
+    await usuario.type(cpfCnpj, "11.222.333/0001-81");
+    await usuario.tab();
+
+    expect(screen.queryByText(/Cliente já cadastrado/)).not.toBeInTheDocument();
+    for (const rotulo of ["Nome ou razão social", /Contato/, /Telefone/, /E-mail/]) {
+      expect(screen.getByLabelText(rotulo)).toHaveValue("");
+    }
+
+    await usuario.clear(cpfCnpj);
+    await usuario.type(cpfCnpj, "52998224725");
+    await usuario.tab();
+    await screen.findByText(/Cliente já cadastrado/);
+    await usuario.clear(cpfCnpj);
+    await usuario.type(cpfCnpj, "529");
+    await usuario.tab();
+    expect(screen.getByLabelText("Nome ou razão social")).toHaveValue("");
+  });
+
+  it("os dados digitados à mão não são apagados ao trocar o documento", async () => {
+    const usuario = userEvent.setup();
+    renderizarRegistro();
+    const cpfCnpj = screen.getByLabelText("CPF ou CNPJ");
+
+    await usuario.type(cpfCnpj, "529.982.247-24");
+    await usuario.tab();
+    await usuario.type(screen.getByLabelText("Nome ou razão social"), "Maria Souza");
+    await usuario.clear(cpfCnpj);
+    await usuario.type(cpfCnpj, "529.982.247-25");
+    await usuario.tab();
+
+    expect(screen.getByLabelText("Nome ou razão social")).toHaveValue("Maria Souza");
+  });
+
   it("documento inválido não é procurado, e cliente novo não preenche nada nem mostra o aviso", async () => {
     const usuario = userEvent.setup();
     const { buscarCliente } = renderizarRegistro();

@@ -102,7 +102,9 @@ export function EstruturaNavegacao({ children }: { children: ReactNode }) {
         aoNavegar={fecharMenu}
       />
 
-      <div className="grid flex-1 grid-cols-1 w-full max-w-[1320px] mx-auto lg:grid-cols-[264px_minmax(0,1fr)]">
+      {/* Na impressão a barra lateral some; sem o print:block, a coluna dela continuaria na folha larga (paisagem)
+          e o conteúdo seria espremido nos 264px. */}
+      <div className="grid flex-1 grid-cols-1 w-full max-w-[1320px] mx-auto lg:grid-cols-[264px_minmax(0,1fr)] print:block">
         <BarraLateral
           grupos={rotaAdminAtiva ? GRUPOS_ADMIN : GRUPOS_DOCUMENTACAO}
           aberta={menuAberto}
