@@ -1,8 +1,16 @@
+import { Show, UserButton } from "@clerk/nextjs";
 import Image from "next/image";
 import Link from "next/link";
 import { ID_BARRA_LATERAL } from "@/components/BarraLateral";
 import { BotaoTema } from "@/components/BotaoTema";
 import { IconeFechar, IconeMenu } from "@/components/Icones";
+import { CAMINHO_ADMIN, CAMINHO_ENTRAR } from "@/lib/login";
+
+const CLASSES_BOTAO_TOPO =
+  "inline-flex items-center min-h-10 px-4 py-2 text-sm font-semibold whitespace-nowrap border rounded-md transition-colors";
+
+const CLASSES_BOTAO_TOPO_NORMAL =
+  "text-white bg-tinta border-tinta hover:bg-neutral-800 hover:border-neutral-800 dark:text-black dark:bg-white dark:border-white dark:hover:bg-white dark:hover:border-white";
 
 interface PropriedadesHeader {
   menuAberto: boolean;
@@ -67,18 +75,29 @@ export function Header({
 
         <BotaoTema />
 
-        <Link
-          href="/admin"
-          aria-current={rotaAdminAtiva ? "page" : undefined}
-          onClick={aoNavegar}
-          className={`inline-flex items-center min-h-10 px-4 py-2 text-sm font-semibold whitespace-nowrap border rounded-md transition-colors ${
-            rotaAdminAtiva
-              ? "text-sobre-marca bg-marca border-marca"
-              : "text-white bg-tinta border-tinta hover:bg-neutral-800 hover:border-neutral-800 dark:text-black dark:bg-white dark:border-white dark:hover:bg-white dark:hover:border-white"
-          }`}
-        >
-          Painel Admin
-        </Link>
+        <Show when="signed-out">
+          <Link href={CAMINHO_ENTRAR} onClick={aoNavegar} className={`${CLASSES_BOTAO_TOPO} ${CLASSES_BOTAO_TOPO_NORMAL}`}>
+            Login
+          </Link>
+        </Show>
+
+        <Show when="signed-in">
+          <Link
+            href={CAMINHO_ADMIN}
+            aria-current={rotaAdminAtiva ? "page" : undefined}
+            onClick={aoNavegar}
+            className={`${CLASSES_BOTAO_TOPO} ${
+              rotaAdminAtiva ? "text-sobre-marca bg-marca border-marca" : CLASSES_BOTAO_TOPO_NORMAL
+            }`}
+          >
+            {/* No celular fica só "Admin", para caber ao lado do perfil. O span de fora segura o espaço
+                antes de "Admin", que o flex do link apagaria. */}
+            <span>
+              <span className="hidden sm:inline">Painel</span> Admin
+            </span>
+          </Link>
+          <UserButton />
+        </Show>
       </div>
     </header>
   );

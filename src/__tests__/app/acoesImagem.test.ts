@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { enviarImagem } from "@/app/admin/acoesImagem";
 import { MENSAGENS_IMAGEM, TAMANHO_MAXIMO_IMAGEM } from "@/lib/imagens";
+import { sairDoLogin } from "@/__tests__/loginSimulado";
 
 // O Cloudinary é simulado: os testes nunca enviam nada de verdade.
 const { cloudinarySimulado } = vi.hoisted(() => ({
@@ -57,5 +58,15 @@ describe("enviarImagem", () => {
     expect(resultado).toEqual({ erro: MENSAGENS_IMAGEM.falhaEnvio });
     expect(registroErro).toHaveBeenCalledOnce();
     registroErro.mockRestore();
+  });
+});
+
+describe("enviarImagem — login", () => {
+  it("recusa quem não entrou no painel, sem enviar nada", async () => {
+    vi.clearAllMocks();
+    sairDoLogin();
+
+    await expect(enviarImagem(formularioComArquivo(new File(["x"], "a.png", { type: "image/png" })))).rejects.toThrow();
+    expect(cloudinarySimulado.uploader.upload).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,6 @@
 "use server";
 
+import { auth } from "@clerk/nextjs/server";
 import { refresh } from "next/cache";
 import { CODIGOS_PRISMA, codigoErroPrisma, constraintRecusada } from "@/lib/errosBanco";
 import { MENSAGENS_SUCESSO, type EstadoFormulario, type ModoFormulario } from "@/lib/estadoFormulario";
@@ -17,19 +18,21 @@ const CAMPOS_FORMULARIO = [
   "observacao",
 ];
 
-// Quando a opção escolhida deixa de existir entre abrir a tela e salvar, o banco diz qual ligação falhou.
+// Quando a opÃ§Ã£o escolhida deixa de existir entre abrir a tela e salvar, o banco diz qual ligaÃ§Ã£o falhou.
 const CAMPO_POR_LIGACAO: Record<string, string> = {
   fk_templates_materiais_contrato: "contratoId",
   fk_templates_materiais_atividade: "atividadeId",
   fk_templates_materiais_tipo_arquivo: "tipoArquivoId",
 };
 
-// TODO(Clerk): conferir aqui se quem chamou é o admin. Até lá, o site não pode ir para a internet.
 export async function salvarTemplate(
   modo: ModoFormulario,
   _estadoAnterior: EstadoFormulario,
   formulario: FormData,
 ): Promise<EstadoFormulario> {
+  // SÃ³ quem entrou no painel pode gravar. As pÃ¡ginas tambÃ©m sÃ£o protegidas (src/proxy.ts), mas a aÃ§Ã£o
+  // pode ser chamada direto, sem passar pela pÃ¡gina.
+  await auth.protect();
   const campos = modo === "editar" ? ["id", ...CAMPOS_FORMULARIO] : CAMPOS_FORMULARIO;
   const valores = Object.fromEntries(campos.map((campo) => [campo, String(formulario.get(campo) ?? "")]));
   const falhar = (erros: Record<string, string>): EstadoFormulario => ({ situacao: "erro", erros, valores });
@@ -64,7 +67,7 @@ export async function salvarTemplate(
     throw erro;
   }
 
-  // Atualiza as listas da tela (o select do Editar passa a mostrar o título novo).
+  // Atualiza as listas da tela (o select do Editar passa a mostrar o tÃ­tulo novo).
   refresh();
   return {
     situacao: "sucesso",

@@ -3,6 +3,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { salvarOpcao } from "@/app/admin/opcoes/acoes";
 import { ESTADO_INICIAL_FORMULARIO as ESTADO_INICIAL } from "@/lib/estadoFormulario";
 import { MENSAGENS } from "@/lib/validacoes";
+import { sairDoLogin } from "@/__tests__/loginSimulado";
 
 const { prismaSimulado, refreshSimulado } = vi.hoisted(() => {
   const criarModelo = () => ({ create: vi.fn(), update: vi.fn(), findMany: vi.fn() });
@@ -116,5 +117,15 @@ describe("salvarOpcao", () => {
         "Tabela de opções desconhecida",
       );
     }
+  });
+});
+
+describe("salvarOpcao — login", () => {
+  it("recusa quem não entrou no painel, sem gravar nada", async () => {
+    vi.clearAllMocks();
+    sairDoLogin();
+
+    await expect(salvarOpcao("contratos", "registrar", ESTADO_INICIAL, formulario({ nome: "ippuc" }))).rejects.toThrow();
+    expect(prismaSimulado.contrato.create).not.toHaveBeenCalled();
   });
 });

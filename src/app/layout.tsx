@@ -1,7 +1,10 @@
+import { ClerkProvider } from "@clerk/nextjs";
+import { ptBR } from "@clerk/localizations/pt-BR";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { EstruturaNavegacao } from "@/components/EstruturaNavegacao";
 import { Footer } from "@/components/Footer";
+import { APARENCIA_LOGIN, CAMINHO_ADMIN, CAMINHO_ENTRAR } from "@/lib/login";
 import { SCRIPT_TEMA_INICIAL } from "@/lib/tema";
 import "./globals.css";
 
@@ -24,8 +27,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA_INICIAL }} />
       </head>
       <body className="flex flex-col min-h-dvh font-sans text-base/relaxed text-texto bg-fundo antialiased">
-        <EstruturaNavegacao>{children}</EstruturaNavegacao>
-        <Footer />
+        {/* Sem a opção `dynamic`, o Clerk não obriga as páginas a serem montadas na hora: as páginas
+            públicas continuam prontas no build, e o login é lido no navegador. */}
+        <ClerkProvider
+          localization={ptBR}
+          appearance={APARENCIA_LOGIN}
+          signInUrl={CAMINHO_ENTRAR}
+          signInFallbackRedirectUrl={CAMINHO_ADMIN}
+          afterSignOutUrl="/"
+        >
+          <EstruturaNavegacao>{children}</EstruturaNavegacao>
+          <Footer />
+        </ClerkProvider>
       </body>
     </html>
   );

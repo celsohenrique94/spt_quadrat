@@ -3,6 +3,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { salvarElemento } from "@/app/admin/elementos/acoes";
 import { ESTADO_INICIAL_FORMULARIO } from "@/lib/estadoFormulario";
 import { MENSAGENS } from "@/lib/validacoes";
+import { sairDoLogin } from "@/__tests__/loginSimulado";
 
 const { prismaSimulado, refreshSimulado } = vi.hoisted(() => ({
   prismaSimulado: { elementoCampo: { create: vi.fn(), update: vi.fn() } },
@@ -168,5 +169,15 @@ describe("salvarElemento", () => {
       formulario({ id: "9", ...ELEMENTO_DIGITADO }),
     );
     expect(apagado.erros).toEqual({ id: MENSAGENS.selecione });
+  });
+});
+
+describe("salvarElemento — login", () => {
+  it("recusa quem não entrou no painel, sem gravar nada", async () => {
+    vi.clearAllMocks();
+    sairDoLogin();
+
+    await expect(salvarElemento("registrar", ESTADO_INICIAL_FORMULARIO, formulario(ELEMENTO_DIGITADO))).rejects.toThrow();
+    expect(prismaSimulado.elementoCampo.create).not.toHaveBeenCalled();
   });
 });

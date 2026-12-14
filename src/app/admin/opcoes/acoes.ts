@@ -1,18 +1,21 @@
 "use server";
 
+import { auth } from "@clerk/nextjs/server";
 import { refresh } from "next/cache";
 import { CODIGOS_PRISMA, codigoErroPrisma } from "@/lib/errosBanco";
 import { MENSAGENS_SUCESSO, type EstadoFormulario, type ModoFormulario } from "@/lib/estadoFormulario";
 import { buscarTabelaOpcao } from "@/lib/tabelasOpcoes";
 import { MENSAGENS, opcaoSelecionada } from "@/lib/validacoes";
 
-// TODO(Clerk): conferir aqui se quem chamou é o admin. Até lá, o site não pode ir para a internet.
 export async function salvarOpcao(
   chaveTabela: string,
   modo: ModoFormulario,
   _estadoAnterior: EstadoFormulario,
   formulario: FormData,
 ): Promise<EstadoFormulario> {
+  // Só quem entrou no painel pode gravar. As páginas também são protegidas (src/proxy.ts), mas a ação
+  // pode ser chamada direto, sem passar pela página.
+  await auth.protect();
   const tabela = buscarTabelaOpcao(chaveTabela);
   if (!tabela) throw new Error(`Tabela de opções desconhecida: ${chaveTabela}`);
 

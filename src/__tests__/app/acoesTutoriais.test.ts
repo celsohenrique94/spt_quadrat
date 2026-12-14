@@ -3,6 +3,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { salvarTutorial } from "@/app/admin/tutoriais/acoes";
 import { ESTADO_INICIAL_FORMULARIO } from "@/lib/estadoFormulario";
 import { MENSAGENS } from "@/lib/validacoes";
+import { sairDoLogin } from "@/__tests__/loginSimulado";
 
 const { prismaSimulado, refreshSimulado } = vi.hoisted(() => ({
   prismaSimulado: { tutorial: { create: vi.fn(), update: vi.fn() } },
@@ -163,5 +164,15 @@ describe("salvarTutorial", () => {
       formulario({ id: "5", ...TUTORIAL_DIGITADO }),
     );
     expect(apagado.erros).toEqual({ id: MENSAGENS.selecione });
+  });
+});
+
+describe("salvarTutorial — login", () => {
+  it("recusa quem não entrou no painel, sem gravar nada", async () => {
+    vi.clearAllMocks();
+    sairDoLogin();
+
+    await expect(salvarTutorial("registrar", ESTADO_INICIAL_FORMULARIO, formulario(TUTORIAL_DIGITADO))).rejects.toThrow();
+    expect(prismaSimulado.tutorial.create).not.toHaveBeenCalled();
   });
 });

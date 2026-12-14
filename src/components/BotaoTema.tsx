@@ -32,7 +32,7 @@ export function BotaoTema() {
       type="button"
       aria-label="Alternar entre modo claro e escuro"
       onClick={alternarTema}
-      className="grid place-items-center size-10 ml-auto text-tinta bg-fundo border border-linha-forte rounded-md cursor-pointer transition-colors hover:bg-sutil"
+      className="grid shrink-0 place-items-center size-10 ml-auto text-tinta bg-fundo border border-linha-forte rounded-md cursor-pointer transition-colors hover:bg-sutil"
     >
       <IconeLua className="size-4.5 dark:hidden" />
       <IconeSol className="hidden size-4.5 dark:block" />

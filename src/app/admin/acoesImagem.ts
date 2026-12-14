@@ -1,12 +1,15 @@
 "use server";
 
+import { auth } from "@clerk/nextjs/server";
 import { v2 as cloudinary } from "cloudinary";
 import { MENSAGENS_IMAGEM, problemaNaImagem, type ResultadoEnvioImagem } from "@/lib/imagens";
 
 const PASTA_IMAGENS = "imagens";
 
-// TODO(Clerk): conferir aqui se quem chamou é o admin. Até lá, o site não pode ir para a internet.
 export async function enviarImagem(formulario: FormData): Promise<ResultadoEnvioImagem> {
+  // Só quem entrou no painel pode gravar. As páginas também são protegidas (src/proxy.ts), mas a ação
+  // pode ser chamada direto, sem passar pela página.
+  await auth.protect();
   const arquivo = formulario.get("imagem");
   if (!(arquivo instanceof File)) return { erro: MENSAGENS_IMAGEM.tipoInvalido };
   // A tela já confere, mas o servidor confere de novo: o envio pode não ter vindo da tela.

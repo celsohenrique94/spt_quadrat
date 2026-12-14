@@ -1,5 +1,6 @@
 "use server";
 
+import { auth } from "@clerk/nextjs/server";
 import { refresh } from "next/cache";
 import { CODIGOS_PRISMA, codigoErroPrisma, constraintRecusada } from "@/lib/errosBanco";
 import { MENSAGENS_SUCESSO, type EstadoFormulario, type ModoFormulario } from "@/lib/estadoFormulario";
@@ -28,12 +29,14 @@ const CAMPO_POR_CONSTRAINT: Record<string, string> = {
   fk_procedimentos_equipamento_equipamento: "equipamentoId",
 };
 
-// TODO(Clerk): conferir aqui se quem chamou é o admin. Até lá, o site não pode ir para a internet.
 export async function salvarProcedimento(
   modo: ModoFormulario,
   _estadoAnterior: EstadoFormulario,
   formulario: FormData,
 ): Promise<EstadoFormulario> {
+  // Só quem entrou no painel pode gravar. As páginas também são protegidas (src/proxy.ts), mas a ação
+  // pode ser chamada direto, sem passar pela página.
+  await auth.protect();
   const campos = [...(modo === "editar" ? ["id"] : []), ...CAMPOS_PROCEDIMENTO];
   const passos = passosDosValores(
     Object.fromEntries([...formulario.entries()].map(([campo, valor]) => [campo, String(valor)])),
