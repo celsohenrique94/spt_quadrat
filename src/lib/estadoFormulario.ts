@@ -22,6 +22,8 @@ export const MENSAGENS_FALHA = {
   sessaoEncerrada: "Sua sessão terminou. Entre de novo em outra aba e depois clique em Salvar.",
   // Falha que a pessoa não resolve no formulário (ex.: banco fora do ar). O detalhe vai para o log do servidor.
   salvar: "Não foi possível salvar agora. Tente de novo em instantes e, se continuar, avise o responsável pelo site.",
+  // A OS foi concluída ou cancelada (talvez em outra aba) depois que o formulário foi aberto.
+  ordemFinalizada: "Esta OS já foi concluída ou cancelada e não pode mais ser alterada.",
 };
 
 export function falhaGeral(mensagem: string, valores: Record<string, string>): EstadoFormulario {
