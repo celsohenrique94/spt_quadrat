@@ -8,6 +8,7 @@ import {
   CampoTexto,
   paraOpcoesSelecao,
 } from "@/components/CampoFormulario";
+import { CLASSES_BOTAO_ADICIONAR, CLASSES_BOTAO_REMOVER } from "@/components/EditorPassos";
 import { RodapeFormulario } from "@/components/RodapeFormulario";
 import { cpfCnpjValido, limparCpfCnpj } from "@/lib/cpfCnpj";
 import {
@@ -36,6 +37,87 @@ interface PropriedadesFormularioOrdemServico {
   buscarCliente: (cpfCnpj: string) => Promise<DadosCliente | null>;
   // Só no Editar: a OS como está gravada (mesmo formato dos valores que a ação devolve).
   valoresSalvos?: Record<string, string>;
+}
+
+// Só os equipamentos adicionados aparecem e vão para o servidor. Ficam na ordem da lista de opções, e não na
+// ordem em que foram adicionados, para que tirar e pôr de novo os mesmos não conte como alteração no Editar.
+function CampoEquipamentos({
+  opcoes,
+  valorInicial,
+  erro,
+}: {
+  opcoes: OpcoesOrdemServico["equipamentos"];
+  valorInicial: string;
+  erro?: string;
+}) {
+  const [adicionados, definirAdicionados] = useState(() => valorInicial.split(",").filter(Boolean));
+  const [escolhido, definirEscolhido] = useState("");
+  const naoAdicionados = opcoes.filter((equipamento) => !adicionados.includes(String(equipamento.id)));
+
+  function adicionar() {
+    definirAdicionados([...adicionados, escolhido]);
+    definirEscolhido("");
+  }
+
+  return (
+    <fieldset
+      aria-describedby={erro ? "os-equipamentos-erro" : undefined}
+      className="flex flex-col gap-2 sm:col-span-2"
+    >
+      <legend className="mb-1.5 text-sm font-semibold text-tinta">Equipamentos</legend>
+      {adicionados.length > 0 && (
+        <ul aria-label="Equipamentos adicionados" className="flex flex-col gap-2">
+          {opcoes
+            .filter((equipamento) => adicionados.includes(String(equipamento.id)))
+            .map((equipamento) => (
+              <li key={equipamento.id} className="flex items-center justify-between gap-3">
+                <label className="flex items-center gap-2 text-base text-tinta cursor-pointer">
+                  {/* Só para quem preenche: sem nome, não é enviada nem gravada, e não muda o Salvar. */}
+                  <input type="checkbox" className="size-4 accent-marca cursor-pointer" />
+                  {equipamento.nome}
+                </label>
+                <input type="hidden" name="equipamentos" value={equipamento.id} />
+                <button
+                  type="button"
+                  aria-label={`Remover ${equipamento.nome}`}
+                  onClick={() => definirAdicionados(adicionados.filter((id) => id !== String(equipamento.id)))}
+                  className={CLASSES_BOTAO_REMOVER}
+                >
+                  Remover
+                </button>
+              </li>
+            ))}
+        </ul>
+      )}
+      {opcoes.length === 0 ? (
+        <AvisoSemCadastro id="os-equipamentos-aviso" tabela="categorias-equipamento" />
+      ) : (
+        // Sem nome: a escolha não é enviada, só o que foi adicionado.
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+          <CampoSelecao
+            id="os-equipamento-escolhido"
+            rotulo="Equipamento"
+            opcoes={paraOpcoesSelecao(naoAdicionados)}
+            valor={escolhido}
+            aoMudar={definirEscolhido}
+          />
+          <button
+            type="button"
+            onClick={adicionar}
+            disabled={escolhido === ""}
+            className={`h-11 ${CLASSES_BOTAO_ADICIONAR} disabled:opacity-60 disabled:cursor-not-allowed`}
+          >
+            + Adicionar equipamento
+          </button>
+        </div>
+      )}
+      {erro && (
+        <p id="os-equipamentos-erro" className="text-sm text-erro">
+          {erro}
+        </p>
+      )}
+    </fieldset>
+  );
 }
 
 function SecaoFormulario({ titulo, children }: { titulo: string; children: ReactNode }) {
@@ -156,7 +238,6 @@ export function FormularioOrdemServico({
     return (valor: string) => definirCliente((anterior) => ({ ...anterior, [campo]: valor }));
   }
 
-  const equipamentosMarcados = valorInicial("equipamentos").split(",");
   const dataLimite = textoDataLimite(dataInicio, prazoDias);
 
   return (
@@ -295,34 +376,11 @@ export function FormularioOrdemServico({
             semCadastro={{ tabela: "tipos-servico" }}
             ocupaLinhaInteira
           />
-          <fieldset
-            aria-describedby={erros.equipamentos ? "os-equipamentos-erro" : undefined}
-            className="flex flex-col gap-2 sm:col-span-2"
-          >
-            <legend className="mb-1.5 text-sm font-semibold text-tinta">Equipamentos</legend>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {opcoes.equipamentos.map((equipamento) => (
-                <label key={equipamento.id} className="flex items-center gap-2 text-base text-tinta cursor-pointer">
-                  <input
-                    type="checkbox"
-                    name="equipamentos"
-                    value={equipamento.id}
-                    defaultChecked={equipamentosMarcados.includes(String(equipamento.id))}
-                    className="size-4 accent-marca"
-                  />
-                  {equipamento.nome}
-                </label>
-              ))}
-            </div>
-            {opcoes.equipamentos.length === 0 && (
-              <AvisoSemCadastro id="os-equipamentos-aviso" tabela="categorias-equipamento" />
-            )}
-            {erros.equipamentos && (
-              <p id="os-equipamentos-erro" className="text-sm text-erro">
-                {erros.equipamentos}
-              </p>
-            )}
-          </fieldset>
+          <CampoEquipamentos
+            opcoes={opcoes.equipamentos}
+            valorInicial={valorInicial("equipamentos")}
+            erro={erros.equipamentos}
+          />
           <CampoTexto
             id="os-equipe"
             nome="equipe"

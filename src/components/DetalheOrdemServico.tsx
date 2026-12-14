@@ -130,7 +130,21 @@ export function DetalheOrdemServico({ ordem }: { ordem: OrdemServicoDetalhe }) {
           informacoes={[
             { rotulo: "Tipo de serviço", valor: ordem.tipoServico },
             { rotulo: "Equipe", valor: ordem.equipe },
-            { rotulo: "Equipamentos", valor: ordem.equipamentos.join(", "), ocupaLinhaInteira: true },
+            {
+              rotulo: "Equipamentos",
+              // Um por linha, com a caixa sempre vazia para a equipe marcar à mão na folha impressa.
+              valor: (
+                <ul className="flex flex-col gap-1.5 mt-1">
+                  {ordem.equipamentos.map((equipamento) => (
+                    <li key={equipamento} className="flex items-center gap-2">
+                      <span aria-hidden="true" className="size-4 shrink-0 border border-linha-forte rounded-sm print:border-tinta" />
+                      {equipamento}
+                    </li>
+                  ))}
+                </ul>
+              ),
+              ocupaLinhaInteira: true,
+            },
           ]}
         />
       </BlocoOrdem>

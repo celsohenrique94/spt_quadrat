@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useLayoutEffect } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -49,6 +49,22 @@ function valoresEnviados(formulario: FormData) {
     ...Object.fromEntries([...formulario.entries()].map(([campo, valor]) => [campo, String(valor)])),
     equipamentos: formulario.getAll("equipamentos").join(","),
   };
+}
+
+async function adicionarEquipamento(usuario: ReturnType<typeof userEvent.setup>, nome: string) {
+  await usuario.selectOptions(screen.getByLabelText("Equipamento"), nome);
+  await usuario.click(screen.getByRole("button", { name: "+ Adicionar equipamento" }));
+}
+
+function equipamentosAdicionados() {
+  const lista = screen.queryByRole("list", { name: "Equipamentos adicionados" });
+  return lista ? within(lista).getAllByRole("listitem").map((item) => item.textContent?.replace("Remover", "")) : [];
+}
+
+function opcoesDoEquipamento() {
+  return within(screen.getByLabelText("Equipamento"))
+    .getAllByRole("option")
+    .map((opcao) => opcao.textContent);
 }
 
 function renderizarRegistro(buscarCliente = vi.fn<BuscarCliente>(async () => null), acao = vi.fn<Acao>()) {
@@ -327,6 +343,91 @@ describe("FormularioOrdemServico — cadastros que faltam", () => {
   });
 });
 
+describe("FormularioOrdemServico — equipamentos", () => {
+  it("só mostra e envia os adicionados, na ordem da lista de opções, e quem foi adicionado sai do select", async () => {
+    const usuario = userEvent.setup();
+    const acao = vi.fn<Acao>(async () => ({ situacao: "inicial", erros: {}, valores: {} }));
+    renderizarRegistro(undefined, acao);
+
+    expect(equipamentosAdicionados()).toEqual([]);
+    expect(screen.getByRole("button", { name: "+ Adicionar equipamento" })).toBeDisabled();
+
+    await adicionarEquipamento(usuario, "GNSS");
+    await adicionarEquipamento(usuario, "Drone");
+    expect(equipamentosAdicionados()).toEqual(["Drone", "GNSS"]);
+    expect(opcoesDoEquipamento()).toEqual(["Selecione", "Estação Total"]);
+    // Depois de adicionar, o select volta para "Selecione" e o botão espera outra escolha.
+    expect(screen.getByLabelText("Equipamento")).toHaveValue("");
+    expect(screen.getByRole("button", { name: "+ Adicionar equipamento" })).toBeDisabled();
+
+    await usuario.click(screen.getByRole("button", { name: "Remover Drone" }));
+    expect(equipamentosAdicionados()).toEqual(["GNSS"]);
+    expect(opcoesDoEquipamento()).toEqual(["Selecione", "Drone", "Estação Total"]);
+
+    // A escolha no select, sem adicionar, não é enviada.
+    await usuario.selectOptions(screen.getByLabelText("Equipamento"), "Estação Total");
+    await salvarEAguardarResposta(usuario, acao);
+    expect(acao.mock.calls[0][1].getAll("equipamentos")).toEqual(["4"]);
+  });
+
+  it("cada adicionado tem a caixa vazia, que marca e desmarca sem remover e não é enviada", async () => {
+    const usuario = userEvent.setup();
+    const acao = vi.fn<Acao>(async () => ({ situacao: "inicial", erros: {}, valores: {} }));
+    renderizarRegistro(undefined, acao);
+    await adicionarEquipamento(usuario, "GNSS");
+
+    const lista = screen.getByRole("list", { name: "Equipamentos adicionados" });
+    const caixa = within(lista).getByRole("checkbox", { name: "GNSS" });
+    expect(caixa).not.toBeChecked();
+    await usuario.click(caixa);
+    expect(caixa).toBeChecked();
+    await usuario.click(caixa);
+    expect(caixa).not.toBeChecked();
+    await usuario.click(caixa);
+    expect(equipamentosAdicionados()).toEqual(["GNSS"]);
+
+    await salvarEAguardarResposta(usuario, acao);
+    expect([...acao.mock.calls[0][1].keys()].filter((campo) => campo === "equipamentos")).toHaveLength(1);
+  });
+
+  it("no Editar, marcar a caixa de um equipamento não libera o Salvar", async () => {
+    const usuario = userEvent.setup();
+    render(
+      <FormularioOrdemServico
+        acao={vi.fn<Acao>()}
+        modo="editar"
+        opcoes={OPCOES}
+        buscarCliente={vi.fn<BuscarCliente>()}
+        valoresSalvos={OS_SALVA}
+      />,
+    );
+    const salvar = screen.getByRole("button", { name: "Salvar" });
+
+    await usuario.click(screen.getByRole("checkbox", { name: "Drone" }));
+    expect(screen.getByRole("checkbox", { name: "Drone" })).toBeChecked();
+    expect(salvar).toBeDisabled();
+  });
+
+  it("no Editar, tirar e pôr de novo o mesmo equipamento não conta como alteração", async () => {
+    const usuario = userEvent.setup();
+    render(
+      <FormularioOrdemServico
+        acao={vi.fn<Acao>()}
+        modo="editar"
+        opcoes={OPCOES}
+        buscarCliente={vi.fn<BuscarCliente>()}
+        valoresSalvos={OS_SALVA}
+      />,
+    );
+    const salvar = screen.getByRole("button", { name: "Salvar" });
+
+    await usuario.click(screen.getByRole("button", { name: "Remover Drone" }));
+    await vi.waitFor(() => expect(salvar).toBeEnabled());
+    await adicionarEquipamento(usuario, "Drone");
+    await vi.waitFor(() => expect(salvar).toBeDisabled());
+  });
+});
+
 describe("FormularioOrdemServico — prazo", () => {
   it("mostra a data-limite (dias corridos) só com a data e o prazo preenchidos certo", async () => {
     const usuario = userEvent.setup();
@@ -345,7 +446,7 @@ describe("FormularioOrdemServico — prazo", () => {
 });
 
 describe("FormularioOrdemServico — envio", () => {
-  it("mostra os erros nos campos certos e mantém tudo o que foi digitado, inclusive os equipamentos marcados", async () => {
+  it("mostra os erros nos campos certos e mantém tudo o que foi digitado, inclusive os equipamentos adicionados", async () => {
     const usuario = userEvent.setup();
     const acao = vi.fn<Acao>(async (_estado, formulario) => ({
       situacao: "erro",
@@ -357,8 +458,8 @@ describe("FormularioOrdemServico — envio", () => {
     await usuario.type(screen.getByLabelText("Bairro / localidade"), "Centro");
     await usuario.selectOptions(screen.getByLabelText("UF"), "PR");
     await usuario.type(screen.getByLabelText("CEP"), "800");
-    await usuario.click(screen.getByLabelText("GNSS"));
-    await usuario.click(screen.getByLabelText("Drone"));
+    await adicionarEquipamento(usuario, "GNSS");
+    await adicionarEquipamento(usuario, "Drone");
     await usuario.type(screen.getByLabelText(/Prazo/), "20");
     await salvarEAguardarResposta(usuario, acao);
 
@@ -368,17 +469,16 @@ describe("FormularioOrdemServico — envio", () => {
     expect(screen.getByLabelText("Tipo de serviço")).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByLabelText("Bairro / localidade")).toHaveValue("Centro");
     expect(screen.getByLabelText("UF")).toHaveValue("PR");
-    expect(screen.getByLabelText("GNSS")).toBeChecked();
-    expect(screen.getByLabelText("Drone")).toBeChecked();
-    expect(screen.getByLabelText("Estação Total")).not.toBeChecked();
+    expect(equipamentosAdicionados()).toEqual(["Drone", "GNSS"]);
+    expect(opcoesDoEquipamento()).toEqual(["Selecione", "Estação Total"]);
     expect(screen.getByLabelText(/Prazo/)).toHaveValue("20");
   });
 
-  it("mostra o erro de equipamentos ligado ao grupo de caixinhas", async () => {
+  it("mostra o erro de equipamentos ligado ao grupo de equipamentos", async () => {
     const usuario = userEvent.setup();
     const acao = vi.fn<Acao>(async (_estado, formulario) => ({
       situacao: "erro",
-      erros: { equipamentos: "Marque pelo menos um equipamento." },
+      erros: { equipamentos: "Adicione pelo menos um equipamento." },
       valores: valoresEnviados(formulario),
     }));
     renderizarRegistro(undefined, acao);
@@ -386,7 +486,7 @@ describe("FormularioOrdemServico — envio", () => {
     await salvarEAguardarResposta(usuario, acao);
 
     expect(screen.getByRole("group", { name: "Equipamentos" })).toHaveAccessibleDescription(
-      "Marque pelo menos um equipamento.",
+      "Adicione pelo menos um equipamento.",
     );
   });
 
@@ -412,9 +512,7 @@ describe("FormularioOrdemServico — envio", () => {
     expect(screen.getByLabelText("CPF ou CNPJ")).toHaveValue("529.982.247-25");
     expect(screen.getByLabelText("Nome ou razão social")).toHaveValue("João da Silva");
     expect(screen.getByLabelText("Tipo de serviço")).toHaveValue("2");
-    expect(screen.getByLabelText("GNSS")).toBeChecked();
-    expect(screen.getByLabelText("Drone")).toBeChecked();
-    expect(screen.getByLabelText("Estação Total")).not.toBeChecked();
+    expect(equipamentosAdicionados()).toEqual(["Drone", "GNSS"]);
     expect(screen.getByLabelText("Data de início")).toHaveValue("2026-12-14");
     expect(screen.getByText(/Data-limite/)).toHaveTextContent("03/01/2027");
 
@@ -428,7 +526,7 @@ describe("FormularioOrdemServico — envio", () => {
     await usuario.clear(screen.getByLabelText("Equipe"));
     await usuario.type(screen.getByLabelText("Equipe"), "João, Pedro e Ana");
     await salvarEAguardarResposta(usuario, acao);
-    // Os equipamentos vão na ordem da tela.
+    // Os equipamentos vão na ordem da lista de opções.
     expect(valoresEnviados(acao.mock.calls[0][1])).toEqual({ ...OS_SALVA, equipe: "João, Pedro e Ana", equipamentos: "1,4" });
     expect(screen.getByText("Edição concluída.")).toBeInTheDocument();
   });

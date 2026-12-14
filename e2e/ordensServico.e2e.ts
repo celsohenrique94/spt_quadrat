@@ -27,7 +27,10 @@ async function preencherOrdem(page: Page, dados: DadosOrdem) {
   await page.getByLabel("UF", { exact: true }).selectOption("PR");
   await page.getByLabel("CEP", { exact: true }).fill("80020-000");
   await page.getByLabel("Tipo de serviço").selectOption({ label: "Levantamento Planialtimétrico" });
-  for (const equipamento of dados.equipamentos) await page.getByLabel(equipamento, { exact: true }).check();
+  for (const equipamento of dados.equipamentos) {
+    await page.getByLabel("Equipamento", { exact: true }).selectOption({ label: equipamento });
+    await page.getByRole("button", { name: "+ Adicionar equipamento" }).click();
+  }
   await page.getByLabel("Equipe", { exact: true }).fill(dados.equipe);
   await page.getByLabel("Data de início").fill("2026-12-14");
   await page.getByLabel("Prazo (dias corridos)").fill(dados.prazoDias);
@@ -52,7 +55,7 @@ test("registrar: opções da OS, erros no formulário e a OS nova abre com o nú
   await expect(page).toHaveURL(/\/admin\/ordens-servico\/registrar$/);
   // Enviar vazio mostra os erros e não cria nada.
   await page.getByRole("button", { name: "Salvar" }).click();
-  await expect(page.getByText("Marque pelo menos um equipamento.")).toBeVisible(ESPERA_GRAVACAO);
+  await expect(page.getByText("Adicione pelo menos um equipamento.")).toBeVisible(ESPERA_GRAVACAO);
   await expect(page.getByLabel("CPF ou CNPJ", { exact: true })).toHaveAttribute("aria-invalid", "true");
 
   await page.getByLabel("CPF ou CNPJ", { exact: true }).fill(CLIENTE.cpfFormatado);
@@ -73,7 +76,7 @@ test("registrar: opções da OS, erros no formulário e a OS nova abre com o nú
   await expect(valorNaFolha(page, "CPF ou CNPJ")).toHaveText(CLIENTE.cpfFormatado);
   await expect(valorNaFolha(page, "Telefone")).toHaveText("(41) 3333-4444");
   await expect(valorNaFolha(page, "Tipo de serviço")).toHaveText("Levantamento Planialtimétrico");
-  await expect(valorNaFolha(page, "Equipamentos")).toHaveText("Estação Total, GNSS");
+  await expect(valorNaFolha(page, "Equipamentos").getByRole("listitem")).toHaveText(["Estação Total", "GNSS"]);
   await expect(valorNaFolha(page, "Data-limite")).toHaveText("03/01/2027");
 });
 
@@ -110,15 +113,16 @@ test("editar a OS em andamento: o formulário vem preenchido e a folha mostra a 
 
   await expect(page.getByLabel("CPF ou CNPJ", { exact: true })).toHaveValue(CLIENTE.cpfFormatado);
   await expect(page.getByLabel("Equipe", { exact: true })).toHaveValue("João e Pedro");
-  await expect(page.getByLabel("Estação Total", { exact: true })).toBeChecked();
+  const adicionados = page.getByRole("list", { name: "Equipamentos adicionados" }).getByRole("listitem");
+  await expect(adicionados).toContainText(["Estação Total", "GNSS"]);
   await page.getByLabel("Equipe", { exact: true }).fill("João, Pedro e Ana");
-  await page.getByLabel("Estação Total", { exact: true }).uncheck();
+  await page.getByRole("button", { name: "Remover Estação Total" }).click();
   await page.getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByText("Edição concluída.", { exact: true })).toBeVisible(ESPERA_GRAVACAO);
 
   await page.goto("/admin/ordens-servico/1");
   await expect(valorNaFolha(page, "Equipe")).toHaveText("João, Pedro e Ana");
-  await expect(valorNaFolha(page, "Equipamentos")).toHaveText("GNSS");
+  await expect(valorNaFolha(page, "Equipamentos").getByRole("listitem")).toHaveText(["GNSS"]);
 });
 
 test("concluir: só confirma com o número da OS, e a OS concluída fica travada", async ({ page }) => {

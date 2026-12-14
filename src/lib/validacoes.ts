@@ -27,7 +27,7 @@ export const MENSAGENS = {
   cepInvalido: "Informe o CEP com 8 números.",
   dataInvalida: "Informe uma data válida.",
   diasInvalidos: "Informe um número inteiro de dias, maior que zero.",
-  semEquipamentos: "Marque pelo menos um equipamento.",
+  semEquipamentos: "Adicione pelo menos um equipamento.",
   numeroNaoConfere: "O número digitado não é o desta OS.",
   versaoSemSoftware: "Preencha o software antes da versão.",
 };

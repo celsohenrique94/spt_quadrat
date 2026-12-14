@@ -8,9 +8,9 @@ import { nomeCampoPasso, passoEmBranco, type PassoFormulario } from "@/lib/passo
 const CLASSES_BOTAO_PASSO =
   "inline-flex items-center justify-center min-h-10 px-4 py-2 text-sm font-semibold whitespace-nowrap border rounded-md cursor-pointer transition-colors";
 
-const CLASSES_BOTAO_REMOVER = `${CLASSES_BOTAO_PASSO} text-erro bg-superficie border-erro/40 hover:bg-erro/10 hover:border-erro`;
+export const CLASSES_BOTAO_REMOVER = `${CLASSES_BOTAO_PASSO} text-erro bg-superficie border-erro/40 hover:bg-erro/10 hover:border-erro`;
 
-const CLASSES_BOTAO_ADICIONAR = `${CLASSES_BOTAO_PASSO} text-marca bg-marca-clara border-marca-borda hover:border-marca`;
+export const CLASSES_BOTAO_ADICIONAR = `${CLASSES_BOTAO_PASSO} text-marca bg-marca-clara border-marca-borda hover:border-marca`;
 
 interface PropriedadesEditorPassos {
   idPrefixo: string;
@@ -82,7 +82,8 @@ export function EditorPassos({ idPrefixo, passosIniciais, erros }: PropriedadesE
               type="button"
               aria-label={`Remover passo ${numero}`}
               onClick={() => removerPasso(passo.chave)}
-              className={`md:mt-6.5 ${CLASSES_BOTAO_REMOVER}`}
+              // Mesma altura dos campos ao lado, para ficar alinhado com eles.
+              className={`h-11.5 md:mt-6.5 ${CLASSES_BOTAO_REMOVER}`}
             >
               Remover
             </button>

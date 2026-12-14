@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { DetalheOrdemServico } from "@/components/DetalheOrdemServico";
 import type { OrdemServicoDetalhe } from "@/lib/leiturasOrdensServico";
@@ -35,8 +35,20 @@ describe("DetalheOrdemServico", () => {
     expect(valorDe("Telefone")).toBe("(41) 99999-8888");
     expect(valorDe("Cidade")).toBe("Curitiba - PR");
     expect(valorDe("CEP")).toBe("80020-000");
-    expect(valorDe("Equipamentos")).toBe("Drone, GNSS");
     expect(screen.getByText("Levantamento do lote 4.")).toBeInTheDocument();
+  });
+
+  it("mostra os equipamentos um por linha, cada um com uma caixa vazia para marcar à mão", () => {
+    render(<DetalheOrdemServico ordem={ORDEM} />);
+
+    const lista = within(screen.getByText("Equipamentos", { selector: "dt" }).nextElementSibling as HTMLElement);
+    const linhas = lista.getAllByRole("listitem");
+    expect(linhas.map((linha) => linha.textContent)).toEqual(["Drone", "GNSS"]);
+    for (const linha of linhas) {
+      expect(linha.querySelector("span[aria-hidden='true']")).not.toBeNull();
+    }
+    // Na folha a caixa é só desenho: não há o que marcar na tela.
+    expect(lista.queryByRole("checkbox")).not.toBeInTheDocument();
   });
 
   it("esconde o que não foi preenchido: contato, e-mail, observação e tempo de serviço", () => {
