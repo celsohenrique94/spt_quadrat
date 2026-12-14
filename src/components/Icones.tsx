@@ -54,24 +54,68 @@ export function IconePainel({ className }: PropriedadesIcone) {
   );
 }
 
-export function IconeCadastros({ className }: PropriedadesIcone) {
+export function IconeElementos({ className }: PropriedadesIcone) {
   return (
     <IconeBase className={className}>
-      <path d="M12 20h9" />
-      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+      <path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z" />
+      <rect width="7" height="7" x="3" y="14" rx="1" />
+      <circle cx="17.5" cy="17.5" r="3.5" />
     </IconeBase>
   );
 }
 
-export function IconeOpcoes({ className }: PropriedadesIcone) {
+export function IconeProcedimentos({ className }: PropriedadesIcone) {
   return (
     <IconeBase className={className}>
-      <path d="M9 6h11" />
-      <path d="M9 12h11" />
-      <path d="M9 18h11" />
-      <circle cx="4.5" cy="6" r="1" />
-      <circle cx="4.5" cy="12" r="1" />
-      <circle cx="4.5" cy="18" r="1" />
+      <rect width="8" height="4" x="8" y="2" rx="1" />
+      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+      <path d="M12 11h4" />
+      <path d="M12 16h4" />
+      <path d="M8 11h.01" />
+      <path d="M8 16h.01" />
+    </IconeBase>
+  );
+}
+
+export function IconeTutoriais({ className }: PropriedadesIcone) {
+  return (
+    <IconeBase className={className}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="m10 8 6 4-6 4Z" />
+    </IconeBase>
+  );
+}
+
+export function IconeTemplates({ className }: PropriedadesIcone) {
+  return (
+    <IconeBase className={className}>
+      <rect width="18" height="7" x="3" y="3" rx="1" />
+      <rect width="9" height="7" x="3" y="14" rx="1" />
+      <rect width="5" height="7" x="16" y="14" rx="1" />
+    </IconeBase>
+  );
+}
+
+export function IconeOrdensServico({ className }: PropriedadesIcone) {
+  return (
+    <IconeBase className={className}>
+      <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+      <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+      <path d="M10 9H8" />
+      <path d="M16 13H8" />
+      <path d="M16 17H8" />
+    </IconeBase>
+  );
+}
+
+export function IconeEquipamentos({ className }: PropriedadesIcone) {
+  return (
+    <IconeBase className={className}>
+      <rect width="6" height="5" x="9" y="2" rx="1" />
+      <path d="M12 7v4" />
+      <path d="M12 11 6 22" />
+      <path d="m12 11 6 11" />
+      <path d="M12 11v11" />
     </IconeBase>
   );
 }

@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EstruturaNavegacao } from "@/components/EstruturaNavegacao";
+import { LISTA_TABELAS_OPCOES } from "@/lib/listaTabelasOpcoes";
 
 const simularUsePathname = vi.fn<() => string>();
 
@@ -64,6 +65,39 @@ describe("EstruturaNavegacao", () => {
       "page"
     );
     expect(screen.getByRole("link", { name: "Tutoriais" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("no admin agrupa cada cadastro com as opções que ele usa", () => {
+    simularUsePathname.mockReturnValue("/admin");
+
+    render(<EstruturaNavegacao>conteúdo</EstruturaNavegacao>);
+
+    const linksDoGrupo = (titulo: string) => {
+      const tituloGrupo = screen.getByText(titulo, { selector: "span" });
+      return within(tituloGrupo.parentElement as HTMLElement)
+        .getAllByRole("link")
+        .map((link) => link.textContent);
+    };
+
+    expect(linksDoGrupo("Geral")).toEqual(["Visão Geral"]);
+    expect(linksDoGrupo("Elementos")).toEqual(["Elementos", "Tipos de elemento", "Categorias de elemento"]);
+    expect(linksDoGrupo("Procedimentos")).toEqual(["Procedimentos"]);
+    expect(linksDoGrupo("Tutoriais")).toEqual(["Tutoriais", "Softwares", "Categorias de tutorial"]);
+    expect(linksDoGrupo("Templates")).toEqual(["Templates", "Contratos", "Atividades", "Tipos de arquivo"]);
+    expect(linksDoGrupo("Ordens de serviço")).toEqual(["Ordens de serviço", "Tipos de serviço"]);
+    expect(linksDoGrupo("Equipamentos")).toEqual(["Categorias de equipamento", "Equipamentos"]);
+  });
+
+  it("no admin mostra cada tabela de opções uma vez só, com o endereço dela", () => {
+    simularUsePathname.mockReturnValue("/admin");
+
+    render(<EstruturaNavegacao>conteúdo</EstruturaNavegacao>);
+
+    for (const { chave, titulo } of LISTA_TABELAS_OPCOES) {
+      const links = screen.getAllByRole("link", { name: titulo });
+      expect(links).toHaveLength(1);
+      expect(links[0]).toHaveAttribute("href", `/admin/opcoes/${chave}`);
+    }
   });
 
   it("abre a gaveta pelo botão e fecha ao escolher um link ou pressionar Escape", async () => {

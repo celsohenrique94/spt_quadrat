@@ -2,16 +2,20 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { BarraLateral, type GrupoBarraLateral } from "@/components/BarraLateral";
+import { BarraLateral, type GrupoBarraLateral, type ItemBarraLateral } from "@/components/BarraLateral";
 import { Header } from "@/components/Header";
 import {
-  IconeCadastros,
+  IconeElementos,
+  IconeEquipamentos,
   IconeManualCampo,
   IconeManualDesenho,
-  IconeOpcoes,
+  IconeOrdensServico,
   IconePainel,
+  IconeProcedimentos,
+  IconeTemplates,
+  IconeTutoriais,
 } from "@/components/Icones";
-import { caminhoTabelaOpcao, LISTA_TABELAS_OPCOES } from "@/lib/listaTabelasOpcoes";
+import { caminhoTabelaOpcao, LISTA_TABELAS_OPCOES, type ChaveTabelaOpcao } from "@/lib/listaTabelasOpcoes";
 
 const GRUPOS_DOCUMENTACAO: GrupoBarraLateral[] = [
   {
@@ -37,6 +41,15 @@ const GRUPOS_DOCUMENTACAO: GrupoBarraLateral[] = [
   },
 ];
 
+function itensOpcoes(chaves: ChaveTabelaOpcao[]): ItemBarraLateral[] {
+  return LISTA_TABELAS_OPCOES.filter(({ chave }) => chaves.includes(chave)).map(({ chave, titulo }) => ({
+    rotulo: titulo,
+    caminho: caminhoTabelaOpcao(chave),
+  }));
+}
+
+// Cada cadastro fica junto das opções que alimentam os selects dele. As categorias de equipamento e os
+// equipamentos servem aos Procedimentos e às OS, por isso têm grupo próprio.
 const GRUPOS_ADMIN: GrupoBarraLateral[] = [
   {
     titulo: "Geral",
@@ -44,23 +57,40 @@ const GRUPOS_ADMIN: GrupoBarraLateral[] = [
     itens: [{ rotulo: "Visão Geral", caminho: "/admin", correspondenciaExata: true }],
   },
   {
-    titulo: "Cadastros",
-    icone: <IconeCadastros />,
+    titulo: "Elementos",
+    icone: <IconeElementos />,
     itens: [
       { rotulo: "Elementos", caminho: "/admin/elementos" },
-      { rotulo: "Procedimentos", caminho: "/admin/procedimentos" },
-      { rotulo: "Tutoriais", caminho: "/admin/tutoriais" },
-      { rotulo: "Templates", caminho: "/admin/templates" },
-      { rotulo: "Ordens de serviço", caminho: "/admin/ordens-servico" },
+      ...itensOpcoes(["tipos-elemento", "categorias-elemento"]),
     ],
   },
   {
-    titulo: "Opções",
-    icone: <IconeOpcoes />,
-    itens: LISTA_TABELAS_OPCOES.map(({ chave, titulo }) => ({
-      rotulo: titulo,
-      caminho: caminhoTabelaOpcao(chave),
-    })),
+    titulo: "Procedimentos",
+    icone: <IconeProcedimentos />,
+    itens: [{ rotulo: "Procedimentos", caminho: "/admin/procedimentos" }],
+  },
+  {
+    titulo: "Tutoriais",
+    icone: <IconeTutoriais />,
+    itens: [{ rotulo: "Tutoriais", caminho: "/admin/tutoriais" }, ...itensOpcoes(["softwares", "categorias-tutorial"])],
+  },
+  {
+    titulo: "Templates",
+    icone: <IconeTemplates />,
+    itens: [
+      { rotulo: "Templates", caminho: "/admin/templates" },
+      ...itensOpcoes(["contratos", "atividades", "tipos-arquivo"]),
+    ],
+  },
+  {
+    titulo: "Ordens de serviço",
+    icone: <IconeOrdensServico />,
+    itens: [{ rotulo: "Ordens de serviço", caminho: "/admin/ordens-servico" }, ...itensOpcoes(["tipos-servico"])],
+  },
+  {
+    titulo: "Equipamentos",
+    icone: <IconeEquipamentos />,
+    itens: itensOpcoes(["categorias-equipamento", "equipamentos"]),
   },
 ];
 

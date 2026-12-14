@@ -1,5 +1,6 @@
 // Nome e endereço de cada tabela de opções, num arquivo que não acessa o banco: assim a barra lateral,
-// que roda no navegador, e as páginas do admin usam a mesma lista. A ordem é a da barra lateral.
+// que roda no navegador, e as páginas do admin usam a mesma lista. Dentro de cada grupo da barra lateral, as
+// opções aparecem nesta ordem.
 export const LISTA_TABELAS_OPCOES = [
   { chave: "tipos-elemento", titulo: "Tipos de elemento" },
   { chave: "categorias-elemento", titulo: "Categorias de elemento" },
