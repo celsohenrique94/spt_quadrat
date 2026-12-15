@@ -96,6 +96,7 @@ Tailwind com Preflight deixa o botão com cursor padrão: use cursor-pointer exp
    Complementa a seção 4: como verificar.
 
 Testes cobrem fluxos principais, falhas reais e casos extremos que possam quebrar o sistema. Evite testes triviais.
+Comportamento novo ou alterado já vem com o teste dele, sem precisar perguntar.
 Antes de dizer que terminou, inclusive em tarefas triviais: rode a suíte inteira, o lint, a checagem de tipos e o build — tudo no ambiente de testes —, confirmando que tudo passa.
 Mudança visual: confira a tela de verdade, em largura de celular e de computador.
 
