@@ -1,10 +1,12 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Header } from "@/components/Header";
 import { sairDoLogin } from "@/__tests__/loginSimulado";
 
+vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
+
 function renderizarHeader() {
-  render(<Header menuAberto={false} rotaAdminAtiva={false} aoAlternarMenu={() => {}} aoNavegar={() => {}} />);
+  render(<Header menuAberto={false} aoAlternarMenu={() => {}} aoNavegar={() => {}} />);
 }
 
 describe("Header — login", () => {

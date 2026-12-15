@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { CabecalhoPagina } from "@/components/CabecalhoPagina";
-import { IconeManualCampo, IconeManualDesenho } from "@/components/Icones";
+import { IconeManualCampo, IconeManualDesenho, IconeSoftwares } from "@/components/Icones";
 import { ListaModulos } from "@/components/ListaModulos";
+import { listarSoftwaresMenu } from "@/lib/consulta";
 
 interface ModuloManual {
   nome: string;
@@ -41,11 +42,6 @@ const SECOES_MANUAIS: SecaoManual[] = [
       "Padrões técnicos, ferramentas e materiais utilizados na produção em escritório.",
     modulos: [
       {
-        nome: "Civil 3D",
-        resumo: "Comandos, aplicações e passo a passo.",
-        caminho: "/manual-desenho",
-      },
-      {
         nome: "Procedimentos de Desenho",
         resumo: "Símbolos, layers e padrões técnicos dos elementos.",
         caminho: "/manual-desenho/procedimentos",
@@ -55,17 +51,30 @@ const SECOES_MANUAIS: SecaoManual[] = [
         resumo: "Arquivos .DWT organizados por contrato e atividade.",
         caminho: "/manual-desenho/templates",
       },
-      {
-        nome: "ClickUp",
-        resumo: "Rotinas internas, organização e tutoriais de escritório.",
-        caminho: "/manual-desenho/clickup",
-      },
     ],
     icone: <IconeManualDesenho className="size-5" />,
   },
 ];
 
-export default function Home() {
+export default async function Home() {
+  const softwares = await listarSoftwaresMenu();
+  const secoes: SecaoManual[] =
+    softwares.length === 0
+      ? SECOES_MANUAIS
+      : [
+          ...SECOES_MANUAIS,
+          {
+            titulo: "Softwares",
+            descricao: "Comandos, tutoriais e passo a passo dos programas usados no escritório.",
+            modulos: softwares.map(({ nome, caminho }) => ({
+              nome,
+              resumo: "Comandos, tutoriais e passo a passo.",
+              caminho,
+            })),
+            icone: <IconeSoftwares className="size-5" />,
+          },
+        ];
+
   return (
     <>
       <CabecalhoPagina
@@ -75,7 +84,7 @@ export default function Home() {
 
       {/* mt-4 soma-se ao gap-6 do <main>: 40px entre o título e os blocos. */}
       <div className="grid grid-cols-1 mt-4 gap-8 md:grid-cols-2">
-        {SECOES_MANUAIS.map((secaoManual) => (
+        {secoes.map((secaoManual) => (
           <section key={secaoManual.titulo} className="flex flex-col gap-3">
             <div className="flex flex-col gap-1">
               <h2 className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-tinta">

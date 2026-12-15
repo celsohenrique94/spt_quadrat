@@ -11,6 +11,14 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "6mb",
     },
   },
+  // Civil 3D e ClickUp eram páginas fixas do Manual de Desenho; agora cada software tem a sua em /softwares.
+  // Não é permanente (307), para o navegador não guardar o desvio caso esses endereços voltem a ter página.
+  async redirects() {
+    return [
+      { source: "/manual-desenho", destination: "/softwares/civil-3d", permanent: false },
+      { source: "/manual-desenho/clickup", destination: "/softwares/clickup", permanent: false },
+    ];
+  },
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,

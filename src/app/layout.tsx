@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { EstruturaNavegacao } from "@/components/EstruturaNavegacao";
 import { Footer } from "@/components/Footer";
+import { listarSoftwaresMenu } from "@/lib/consulta";
 import { APARENCIA_LOGIN, CAMINHO_ADMIN, CAMINHO_ENTRAR } from "@/lib/login";
 import { SCRIPT_TEMA_INICIAL } from "@/lib/tema";
 import "./globals.css";
@@ -19,7 +20,9 @@ export const metadata: Metadata = {
   description: "Sistema de Padronização Topográfica da Quadrat Topografia.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const softwares = await listarSoftwaresMenu();
+
   return (
     // suppressHydrationWarning: o script do <head> adiciona data-tema antes de o React hidratar.
     <html lang="pt-BR" className={fonteInter.variable} suppressHydrationWarning>
@@ -36,7 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           signInFallbackRedirectUrl={CAMINHO_ADMIN}
           afterSignOutUrl="/"
         >
-          <EstruturaNavegacao>{children}</EstruturaNavegacao>
+          <EstruturaNavegacao softwares={softwares}>{children}</EstruturaNavegacao>
           <Footer />
         </ClerkProvider>
       </body>

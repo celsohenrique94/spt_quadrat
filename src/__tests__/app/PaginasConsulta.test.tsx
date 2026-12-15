@@ -1,18 +1,19 @@
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { isValidElement, type ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ManualCampoPage from "@/app/manual-campo/page";
 import EquipamentosCampoPage from "@/app/manual-campo/equipamentos/page";
-import ClickUpPage from "@/app/manual-desenho/clickup/page";
-import ManualDesenhoPage from "@/app/manual-desenho/page";
 import ProcedimentosDesenhoPage from "@/app/manual-desenho/procedimentos/page";
 import TemplatesPage from "@/app/manual-desenho/templates/page";
+import SoftwarePage from "@/app/softwares/[software]/page";
 
 const { leiturasSimuladas } = vi.hoisted(() => ({
   leiturasSimuladas: {
     listarElementosConsulta: vi.fn(),
     listarRepresentacoesConsulta: vi.fn(),
     listarTutoriaisConsulta: vi.fn(),
+    listarSoftwaresConsulta: vi.fn(),
     listarEquipamentosConsulta: vi.fn(),
     listarTemplatesConsulta: vi.fn(),
   },
@@ -29,6 +30,20 @@ async function renderizarPagina(pagina: () => Promise<ReactNode>) {
   render(await pagina());
 }
 
+// A página do software é um <Suspense> em volta de um componente assíncrono, que o React do navegador
+// não sabe esperar: o teste chama esse componente direto, como o servidor faz.
+async function renderizarPaginaSoftware(slug: string) {
+  const suspense = SoftwarePage({ params: Promise.resolve({ software: slug }) } as PageProps<"/softwares/[software]">);
+  const conteudo = suspense.props.children as ReactElement<object, (props: object) => Promise<ReactNode>>;
+  if (!isValidElement(conteudo)) throw new Error("A página do software deveria ter o conteúdo dentro do Suspense.");
+  render(await conteudo.type(conteudo.props));
+}
+
+const SOFTWARES = [
+  { nome: "Civil 3D", slug: "civil-3d", caminho: "/softwares/civil-3d" },
+  { nome: "QGIS", slug: "qgis", caminho: "/softwares/qgis" },
+];
+
 describe("páginas de consulta", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -38,8 +53,6 @@ describe("páginas de consulta", () => {
   it.each([
     ["Códigos e Elementos", ManualCampoPage, "Nenhum elemento cadastrado ainda."],
     ["Equipamentos e Procedimentos", EquipamentosCampoPage, "Nenhum procedimento cadastrado ainda."],
-    ["Civil 3D", ManualDesenhoPage, "Nenhum tutorial cadastrado ainda."],
-    ["ClickUp", ClickUpPage, "Nenhum tutorial cadastrado ainda."],
     ["Procedimentos de Desenho", ProcedimentosDesenhoPage, "Nenhum procedimento de desenho cadastrado ainda."],
     ["Templates e Materiais", TemplatesPage, "Nenhum material cadastrado ainda."],
   ])("%s com o banco vazio mostra um aviso em vez de quebrar", async (_titulo, pagina, aviso) => {
@@ -48,11 +61,22 @@ describe("páginas de consulta", () => {
     expect(screen.getByText(aviso)).toBeInTheDocument();
   });
 
-  it("Civil 3D e ClickUp pedem os tutoriais do software de cada página", async () => {
-    await renderizarPagina(ManualDesenhoPage);
-    await renderizarPagina(ClickUpPage);
+  it("Software: pede os tutoriais do software do endereço e mostra o nome dele no título", async () => {
+    leiturasSimuladas.listarSoftwaresConsulta.mockResolvedValue(SOFTWARES);
 
-    expect(leiturasSimuladas.listarTutoriaisConsulta.mock.calls).toEqual([["civil-3d"], ["clickup"]]);
+    await renderizarPaginaSoftware("qgis");
+
+    expect(leiturasSimuladas.listarTutoriaisConsulta.mock.calls).toEqual([["qgis"]]);
+    expect(screen.getByRole("heading", { level: 1, name: "QGIS" })).toBeInTheDocument();
+    expect(screen.getByText("Comandos, tutoriais e passo a passo do QGIS.")).toBeInTheDocument();
+    expect(screen.getByText("Nenhum tutorial cadastrado ainda.")).toBeInTheDocument();
+  });
+
+  it("Software: endereço de um software que não está cadastrado vai para a página não encontrada", async () => {
+    leiturasSimuladas.listarSoftwaresConsulta.mockResolvedValue(SOFTWARES);
+
+    await expect(renderizarPaginaSoftware("clickup")).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+    expect(leiturasSimuladas.listarTutoriaisConsulta).not.toHaveBeenCalled();
   });
 
   it("Códigos e Elementos mostra o elemento do banco com a foto e o vídeo", async () => {

@@ -1,10 +1,12 @@
 import { Show, UserButton } from "@clerk/nextjs";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 import { ID_BARRA_LATERAL } from "@/components/BarraLateral";
 import { BotaoTema } from "@/components/BotaoTema";
 import { IconeFechar, IconeMenu } from "@/components/Icones";
-import { CAMINHO_ADMIN, CAMINHO_ENTRAR } from "@/lib/login";
+import { CAMINHO_ADMIN, CAMINHO_ENTRAR, caminhoDoAdmin } from "@/lib/login";
 
 const CLASSES_BOTAO_TOPO =
   "inline-flex items-center min-h-10 px-4 py-2 text-sm font-semibold whitespace-nowrap border rounded-md transition-colors";
@@ -14,17 +16,34 @@ const CLASSES_BOTAO_TOPO_NORMAL =
 
 interface PropriedadesHeader {
   menuAberto: boolean;
-  rotaAdminAtiva: boolean;
   aoAlternarMenu: () => void;
   aoNavegar: () => void;
 }
 
-export function Header({
-  menuAberto,
-  rotaAdminAtiva,
-  aoAlternarMenu,
-  aoNavegar,
-}: PropriedadesHeader) {
+function LinkPainelAdmin({ rotaAdminAtiva, aoNavegar }: { rotaAdminAtiva: boolean; aoNavegar: () => void }) {
+  return (
+    <Link
+      href={CAMINHO_ADMIN}
+      aria-current={rotaAdminAtiva ? "page" : undefined}
+      onClick={aoNavegar}
+      className={`${CLASSES_BOTAO_TOPO} ${
+        rotaAdminAtiva ? "text-sobre-marca bg-marca border-marca" : CLASSES_BOTAO_TOPO_NORMAL
+      }`}
+    >
+      {/* No celular fica só "Admin", para caber ao lado do perfil. O span de fora segura o espaço
+          antes de "Admin", que o flex do link apagaria. */}
+      <span>
+        <span className="hidden sm:inline">Painel</span> Admin
+      </span>
+    </Link>
+  );
+}
+
+function LinkPainelAdminDaRota({ aoNavegar }: { aoNavegar: () => void }) {
+  return <LinkPainelAdmin rotaAdminAtiva={caminhoDoAdmin(usePathname())} aoNavegar={aoNavegar} />;
+}
+
+export function Header({ menuAberto, aoAlternarMenu, aoNavegar }: PropriedadesHeader) {
   return (
     <header className="sticky top-0 z-40 h-15 bg-fundo border-b border-linha print:hidden">
       {/* Mesma largura máxima do conteúdo; lg:pl-6 alinha o logo ao texto da barra lateral e lg:pr-12 à borda direita da página. */}
@@ -82,20 +101,10 @@ export function Header({
         </Show>
 
         <Show when="signed-in">
-          <Link
-            href={CAMINHO_ADMIN}
-            aria-current={rotaAdminAtiva ? "page" : undefined}
-            onClick={aoNavegar}
-            className={`${CLASSES_BOTAO_TOPO} ${
-              rotaAdminAtiva ? "text-sobre-marca bg-marca border-marca" : CLASSES_BOTAO_TOPO_NORMAL
-            }`}
-          >
-            {/* No celular fica só "Admin", para caber ao lado do perfil. O span de fora segura o espaço
-                antes de "Admin", que o flex do link apagaria. */}
-            <span>
-              <span className="hidden sm:inline">Painel</span> Admin
-            </span>
-          </Link>
+          {/* Mesmo motivo do Suspense da barra lateral: até o endereço chegar, o botão aparece sem destaque. */}
+          <Suspense fallback={<LinkPainelAdmin rotaAdminAtiva={false} aoNavegar={aoNavegar} />}>
+            <LinkPainelAdminDaRota aoNavegar={aoNavegar} />
+          </Suspense>
           <UserButton />
         </Show>
       </div>

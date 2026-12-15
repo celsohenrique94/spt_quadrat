@@ -1,19 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   MARCADORES_CACHE,
-  SLUGS_SOFTWARE,
   listarElementosConsulta,
   listarEquipamentosConsulta,
   listarRepresentacoesConsulta,
+  listarSoftwaresConsulta,
+  listarSoftwaresMenu,
   listarTemplatesConsulta,
   listarTutoriaisConsulta,
 } from "@/lib/consulta";
-import { esquemaSoftware } from "@/lib/validacoes";
 
 const { prismaSimulado, cacheSimulado } = vi.hoisted(() => ({
   prismaSimulado: {
     elementoCampo: { findMany: vi.fn() },
     tutorial: { findMany: vi.fn() },
+    software: { findMany: vi.fn() },
     categoriaEquipamento: { findMany: vi.fn() },
     templateMaterial: { findMany: vi.fn() },
   },
@@ -88,7 +89,7 @@ describe("leituras das páginas de consulta", () => {
       { id: 2, titulo: "Criar Superfície", passos: [PASSO] },
     ]);
 
-    const tutoriais = await listarTutoriaisConsulta(SLUGS_SOFTWARE.civil3d);
+    const tutoriais = await listarTutoriaisConsulta("civil-3d");
 
     expect(argumentosDaBusca(prismaSimulado.tutorial).where).toEqual({
       ativo: true,
@@ -99,9 +100,32 @@ describe("leituras das páginas de consulta", () => {
     expect(cacheSimulado.cacheTag).toHaveBeenCalledWith(MARCADORES_CACHE.tutoriais);
   });
 
-  it("os slugs das páginas Civil 3D e ClickUp são os que o admin gera ao cadastrar esses softwares", () => {
-    expect(esquemaSoftware.parse({ nome: "Civil 3D" }).slug).toBe(SLUGS_SOFTWARE.civil3d);
-    expect(esquemaSoftware.parse({ nome: "ClickUp" }).slug).toBe(SLUGS_SOFTWARE.clickup);
+  it("Softwares: todos os cadastrados, em ordem do nome, cada um com o endereço da sua página", async () => {
+    prismaSimulado.software.findMany.mockResolvedValue([
+      { nome: "QGIS", slug: "qgis" },
+      { nome: "ClickUp", slug: "clickup" },
+      { nome: "Civil 3D", slug: "civil-3d" },
+    ]);
+
+    const softwares = await listarSoftwaresConsulta();
+
+    expect(softwares).toEqual([
+      { nome: "Civil 3D", slug: "civil-3d", caminho: "/softwares/civil-3d" },
+      { nome: "ClickUp", slug: "clickup", caminho: "/softwares/clickup" },
+      { nome: "QGIS", slug: "qgis", caminho: "/softwares/qgis" },
+    ]);
+    // Salvar um software nas Opções renova este marcador: é ele que faz o software novo aparecer no menu.
+    expect(cacheSimulado.cacheTag).toHaveBeenCalledWith(MARCADORES_CACHE.tutoriais);
+  });
+
+  it("Softwares do menu: se o banco falhar, o site segue sem o grupo em vez de cair", async () => {
+    const erroDoConsole = vi.spyOn(console, "error").mockImplementation(() => {});
+    prismaSimulado.software.findMany.mockRejectedValue(new Error("banco fora do ar"));
+
+    await expect(listarSoftwaresMenu()).resolves.toEqual([]);
+    expect(erroDoConsole).toHaveBeenCalled();
+
+    erroDoConsole.mockRestore();
   });
 
   it("Equipamentos: tira equipamentos sem procedimento ativo e categorias que ficaram vazias, tudo em ordem", async () => {

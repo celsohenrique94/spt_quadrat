@@ -5,10 +5,8 @@ const PAGINAS_CONSULTA = [
   ["/", "Sistema de Padronização Topográfica"],
   ["/manual-campo", "Códigos e Elementos"],
   ["/manual-campo/equipamentos", "Equipamentos e Procedimentos"],
-  ["/manual-desenho", "Civil 3D"],
   ["/manual-desenho/procedimentos", "Procedimentos de Desenho"],
   ["/manual-desenho/templates", "Templates e Materiais"],
-  ["/manual-desenho/clickup", "ClickUp"],
 ] as const;
 
 test.describe("visitante, sem login", () => {
@@ -34,9 +32,23 @@ test.describe("visitante, sem login", () => {
   });
 
   test("mostra o aviso de lista vazia quando o assunto não tem cadastro", async ({ page }) => {
-    await page.goto("/manual-desenho/clickup");
+    await page.goto("/manual-desenho/procedimentos");
 
-    await expect(page.getByText("Nenhum tutorial cadastrado ainda.")).toBeVisible();
+    await expect(page.getByText("Nenhum procedimento de desenho cadastrado ainda.")).toBeVisible();
+  });
+
+  test("os endereços antigos do Civil 3D e do ClickUp levam para as páginas novas dos softwares", async ({ page }) => {
+    await page.goto("/manual-desenho");
+    await expect(page).toHaveURL(/\/softwares\/civil-3d$/);
+
+    await page.goto("/manual-desenho/clickup");
+    await expect(page).toHaveURL(/\/softwares\/clickup$/);
+  });
+
+  test("software que não está cadastrado mostra a página não encontrada", async ({ page }) => {
+    await page.goto("/softwares/nao-existe");
+
+    await expect(page.getByRole("heading", { level: 1, name: "Página não encontrada" })).toBeVisible();
   });
 
   test("o painel pede login", async ({ page }) => {

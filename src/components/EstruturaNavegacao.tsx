@@ -1,6 +1,5 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { BarraLateral, type GrupoBarraLateral, type ItemBarraLateral } from "@/components/BarraLateral";
 import { Header } from "@/components/Header";
@@ -12,9 +11,11 @@ import {
   IconeOrdensServico,
   IconePainel,
   IconeProcedimentos,
+  IconeSoftwares,
   IconeTemplates,
   IconeTutoriais,
 } from "@/components/Icones";
+import type { SoftwareConsulta } from "@/lib/consulta";
 import { caminhoTabelaOpcao, LISTA_TABELAS_OPCOES, type ChaveTabelaOpcao } from "@/lib/listaTabelasOpcoes";
 
 const GRUPOS_DOCUMENTACAO: GrupoBarraLateral[] = [
@@ -33,13 +34,27 @@ const GRUPOS_DOCUMENTACAO: GrupoBarraLateral[] = [
     titulo: "Manual de Desenho",
     icone: <IconeManualDesenho />,
     itens: [
-      { rotulo: "Civil 3D", caminho: "/manual-desenho", correspondenciaExata: true },
       { rotulo: "Procedimentos de Desenho", caminho: "/manual-desenho/procedimentos" },
       { rotulo: "Templates e Materiais", caminho: "/manual-desenho/templates" },
-      { rotulo: "ClickUp", caminho: "/manual-desenho/clickup" },
     ],
   },
 ];
+
+// Sem software cadastrado, o grupo nem aparece: um título sem links não leva a lugar nenhum.
+function montarGruposSite(softwares: SoftwareConsulta[]): GrupoBarraLateral[] {
+  if (softwares.length === 0) {
+    return GRUPOS_DOCUMENTACAO;
+  }
+
+  return [
+    ...GRUPOS_DOCUMENTACAO,
+    {
+      titulo: "Softwares",
+      icone: <IconeSoftwares />,
+      itens: softwares.map(({ nome, caminho }) => ({ rotulo: nome, caminho })),
+    },
+  ];
+}
 
 function itensOpcoes(chaves: ChaveTabelaOpcao[]): ItemBarraLateral[] {
   return LISTA_TABELAS_OPCOES.filter(({ chave }) => chaves.includes(chave)).map(({ chave, titulo }) => ({
@@ -94,11 +109,13 @@ const GRUPOS_ADMIN: GrupoBarraLateral[] = [
   },
 ];
 
-export function EstruturaNavegacao({ children }: { children: ReactNode }) {
-  const rotaAtual = usePathname();
-  const [menuAberto, definirMenuAberto] = useState(false);
+interface PropriedadesEstruturaNavegacao {
+  softwares: SoftwareConsulta[];
+  children: ReactNode;
+}
 
-  const rotaAdminAtiva = rotaAtual === "/admin" || rotaAtual.startsWith("/admin/");
+export function EstruturaNavegacao({ softwares, children }: PropriedadesEstruturaNavegacao) {
+  const [menuAberto, definirMenuAberto] = useState(false);
 
   const alternarMenu = () => {
     definirMenuAberto((estadoAnterior) => !estadoAnterior);
@@ -125,18 +142,14 @@ export function EstruturaNavegacao({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <Header
-        menuAberto={menuAberto}
-        rotaAdminAtiva={rotaAdminAtiva}
-        aoAlternarMenu={alternarMenu}
-        aoNavegar={fecharMenu}
-      />
+      <Header menuAberto={menuAberto} aoAlternarMenu={alternarMenu} aoNavegar={fecharMenu} />
 
       {/* Na impressão a barra lateral some; sem o print:block, a coluna dela continuaria na folha larga (paisagem)
           e o conteúdo seria espremido nos 264px. */}
       <div className="grid flex-1 grid-cols-1 w-full max-w-[1320px] mx-auto lg:grid-cols-[264px_minmax(0,1fr)] print:block">
         <BarraLateral
-          grupos={rotaAdminAtiva ? GRUPOS_ADMIN : GRUPOS_DOCUMENTACAO}
+          gruposSite={montarGruposSite(softwares)}
+          gruposAdmin={GRUPOS_ADMIN}
           aberta={menuAberto}
           aoSelecionar={fecharMenu}
         />

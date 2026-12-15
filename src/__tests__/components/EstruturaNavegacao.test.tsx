@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { use } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EstruturaNavegacao } from "@/components/EstruturaNavegacao";
 import { LISTA_TABELAS_OPCOES } from "@/lib/listaTabelasOpcoes";
@@ -10,6 +11,21 @@ vi.mock("next/navigation", () => ({
   usePathname: () => simularUsePathname(),
 }));
 
+const SOFTWARES = [
+  { nome: "Civil 3D", slug: "civil-3d", caminho: "/softwares/civil-3d" },
+  { nome: "QGIS", slug: "qgis", caminho: "/softwares/qgis" },
+];
+
+// Uma promessa que nunca termina: imita o endereço que ainda não chegou (a página em pré-carregamento).
+const ENDERECO_PENDENTE = new Promise<string>(() => {});
+
+function linksDoGrupo(titulo: string) {
+  const tituloGrupo = screen.getByText(titulo, { selector: "span" });
+  return within(tituloGrupo.parentElement as HTMLElement)
+    .getAllByRole("link")
+    .map((link) => link.textContent);
+}
+
 describe("EstruturaNavegacao", () => {
   beforeEach(() => {
     simularUsePathname.mockReturnValue("/");
@@ -18,7 +34,7 @@ describe("EstruturaNavegacao", () => {
   it("nos manuais marca apenas a subrota ativa, sem marcar as raízes de correspondência exata", () => {
     simularUsePathname.mockReturnValue("/manual-campo/equipamentos");
 
-    render(<EstruturaNavegacao>conteúdo</EstruturaNavegacao>);
+    render(<EstruturaNavegacao softwares={SOFTWARES}>conteúdo</EstruturaNavegacao>);
 
     expect(
       screen.getByRole("link", { name: "Equipamentos e Procedimentos" })
@@ -37,7 +53,7 @@ describe("EstruturaNavegacao", () => {
   it("no admin troca para os grupos do painel e marca o botão Painel Admin", () => {
     simularUsePathname.mockReturnValue("/admin/tutoriais");
 
-    render(<EstruturaNavegacao>conteúdo</EstruturaNavegacao>);
+    render(<EstruturaNavegacao softwares={SOFTWARES}>conteúdo</EstruturaNavegacao>);
 
     expect(screen.getByRole("link", { name: "Tutoriais" })).toHaveAttribute(
       "aria-current",
@@ -58,7 +74,7 @@ describe("EstruturaNavegacao", () => {
   it("nas páginas internas de uma tabela de opções marca a tabela na barra lateral", () => {
     simularUsePathname.mockReturnValue("/admin/opcoes/categorias-tutorial/editar");
 
-    render(<EstruturaNavegacao>conteúdo</EstruturaNavegacao>);
+    render(<EstruturaNavegacao softwares={SOFTWARES}>conteúdo</EstruturaNavegacao>);
 
     expect(screen.getByRole("link", { name: "Categorias de tutorial" })).toHaveAttribute(
       "aria-current",
@@ -70,14 +86,7 @@ describe("EstruturaNavegacao", () => {
   it("no admin agrupa cada cadastro com as opções que ele usa", () => {
     simularUsePathname.mockReturnValue("/admin");
 
-    render(<EstruturaNavegacao>conteúdo</EstruturaNavegacao>);
-
-    const linksDoGrupo = (titulo: string) => {
-      const tituloGrupo = screen.getByText(titulo, { selector: "span" });
-      return within(tituloGrupo.parentElement as HTMLElement)
-        .getAllByRole("link")
-        .map((link) => link.textContent);
-    };
+    render(<EstruturaNavegacao softwares={SOFTWARES}>conteúdo</EstruturaNavegacao>);
 
     expect(linksDoGrupo("Geral")).toEqual(["Visão Geral"]);
     expect(linksDoGrupo("Elementos")).toEqual(["Elementos", "Tipos de elemento", "Categorias de elemento"]);
@@ -91,7 +100,7 @@ describe("EstruturaNavegacao", () => {
   it("no admin mostra cada tabela de opções uma vez só, com o endereço dela", () => {
     simularUsePathname.mockReturnValue("/admin");
 
-    render(<EstruturaNavegacao>conteúdo</EstruturaNavegacao>);
+    render(<EstruturaNavegacao softwares={SOFTWARES}>conteúdo</EstruturaNavegacao>);
 
     for (const { chave, titulo } of LISTA_TABELAS_OPCOES) {
       const links = screen.getAllByRole("link", { name: titulo });
@@ -100,9 +109,38 @@ describe("EstruturaNavegacao", () => {
     }
   });
 
+  it("cada software cadastrado tem o seu link no grupo Softwares, fora do Manual de Desenho", () => {
+    simularUsePathname.mockReturnValue("/softwares/qgis");
+
+    render(<EstruturaNavegacao softwares={SOFTWARES}>conteúdo</EstruturaNavegacao>);
+
+    expect(linksDoGrupo("Softwares")).toEqual(["Civil 3D", "QGIS"]);
+    expect(linksDoGrupo("Manual de Desenho")).toEqual(["Procedimentos de Desenho", "Templates e Materiais"]);
+    expect(screen.getByRole("link", { name: "QGIS" })).toHaveAttribute("href", "/softwares/qgis");
+    expect(screen.getByRole("link", { name: "QGIS" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Civil 3D" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("sem software cadastrado o grupo Softwares não aparece", () => {
+    render(<EstruturaNavegacao softwares={[]}>conteúdo</EstruturaNavegacao>);
+
+    expect(screen.queryByText("Softwares", { selector: "span" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Procedimentos de Desenho" })).toBeInTheDocument();
+  });
+
+  it("enquanto o endereço não chega, mostra os grupos do site sem item marcado", () => {
+    simularUsePathname.mockImplementation(() => use(ENDERECO_PENDENTE));
+
+    render(<EstruturaNavegacao softwares={SOFTWARES}>conteúdo</EstruturaNavegacao>);
+
+    expect(screen.getByRole("link", { name: "QGIS" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Painel Admin" })).not.toHaveAttribute("aria-current");
+    expect(document.querySelector("[aria-current]")).toBeNull();
+  });
+
   it("abre a gaveta pelo botão e fecha ao escolher um link ou pressionar Escape", async () => {
     const usuario = userEvent.setup();
-    render(<EstruturaNavegacao>conteúdo</EstruturaNavegacao>);
+    render(<EstruturaNavegacao softwares={SOFTWARES}>conteúdo</EstruturaNavegacao>);
 
     const botaoMenu = screen.getByRole("button", { name: "Abrir menu de navegação" });
 

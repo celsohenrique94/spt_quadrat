@@ -13,12 +13,6 @@ export const MARCADORES_CACHE = {
   templates: "consulta-templates",
 } as const;
 
-// As páginas Civil 3D e ClickUp acham o software pelo slug, que vem do nome cadastrado nas Opções.
-export const SLUGS_SOFTWARE = {
-  civil3d: "civil-3d",
-  clickup: "clickup",
-} as const;
-
 // O banco aceita qualquer JSON na coluna, mas só o servidor grava nela, sempre no formato
 // conferido pelo esquemaPassos.
 const comoPassos = (passos: unknown) => passos as PassoCadastrado[];
@@ -84,6 +78,32 @@ export async function listarRepresentacoesConsulta() {
 }
 
 export type RepresentacaoConsulta = Awaited<ReturnType<typeof listarRepresentacoesConsulta>>[number];
+
+// Cada software cadastrado em Opções → Softwares tem a sua página. Salvar um software nas Opções renova o
+// marcador dos tutoriais, e ele aparece na hora na barra lateral e na página inicial.
+export async function listarSoftwaresConsulta() {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(MARCADORES_CACHE.tutoriais);
+
+  const softwares = await prisma.software.findMany({ select: { nome: true, slug: true } });
+  return softwares
+    .map((software) => ({ ...software, caminho: `/softwares/${software.slug}` }))
+    .toSorted((primeiro, segundo) => ordemAlfabetica.compare(primeiro.nome, segundo.nome));
+}
+
+export type SoftwareConsulta = Awaited<ReturnType<typeof listarSoftwaresConsulta>>[number];
+
+// A barra lateral fica no layout de todas as páginas, inclusive as do admin: se o banco falhar, o site continua
+// de pé, só sem os softwares no menu.
+export async function listarSoftwaresMenu(): Promise<SoftwareConsulta[]> {
+  try {
+    return await listarSoftwaresConsulta();
+  } catch (erro) {
+    console.error("Falha ao ler os softwares do menu:", erro);
+    return [];
+  }
+}
 
 export async function listarTutoriaisConsulta(slugSoftware: string) {
   "use cache";
