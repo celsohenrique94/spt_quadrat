@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 import { ID_BARRA_LATERAL } from "@/components/BarraLateral";
 import { BotaoTema } from "@/components/BotaoTema";
-import { IconeFechar, IconeMenu } from "@/components/Icones";
+import { IconeCasa, IconeFechar, IconeMenu } from "@/components/Icones";
 import { CAMINHO_ADMIN, CAMINHO_ENTRAR, caminhoDoAdmin } from "@/lib/login";
 
 const CLASSES_BOTAO_TOPO =
@@ -47,7 +47,7 @@ export function Header({ menuAberto, aoAlternarMenu, aoNavegar }: PropriedadesHe
   return (
     <header className="sticky top-0 z-40 h-15 bg-fundo border-b border-linha print:hidden">
       {/* Mesma largura máxima do conteúdo; lg:pl-6 alinha o logo ao texto da barra lateral e lg:pr-12 à borda direita da página. */}
-      <div className="flex items-center w-full max-w-[1320px] h-full mx-auto px-4 gap-3 sm:px-8 lg:pr-12 lg:pl-6">
+      <div className="flex items-center w-full max-w-[1320px] h-full mx-auto px-4 gap-2 sm:px-8 sm:gap-3 lg:pr-12 lg:pl-6">
         <button
           type="button"
           aria-label={menuAberto ? "Fechar menu de navegação" : "Abrir menu de navegação"}
@@ -88,9 +88,15 @@ export function Header({ menuAberto, aoAlternarMenu, aoNavegar }: PropriedadesHe
         </Link>
 
         <span aria-hidden="true" className="hidden w-px h-5 bg-linha sm:block" />
-        <span className="hidden text-sm font-semibold text-tinta sm:inline">
-          SPT <span className="hidden font-normal text-suave md:inline">Padronização Topográfica</span>
-        </span>
+        {/* No celular fica só a casa, para caber com o Admin e o perfil; o nome continua para o leitor de tela. */}
+        <Link
+          href="/"
+          onClick={aoNavegar}
+          className="inline-flex shrink-0 items-center justify-center size-10 text-sm font-semibold whitespace-nowrap text-tinta bg-fundo border border-linha-forte rounded-md transition-colors hover:bg-sutil sm:w-auto sm:px-4"
+        >
+          <IconeCasa className="size-4.5 sm:hidden" />
+          <span className="sr-only sm:not-sr-only">Página Inicial</span>
+        </Link>
 
         <BotaoTema />
 

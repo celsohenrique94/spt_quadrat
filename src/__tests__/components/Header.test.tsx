@@ -9,6 +9,17 @@ function renderizarHeader() {
   render(<Header menuAberto={false} aoAlternarMenu={() => {}} aoNavegar={() => {}} />);
 }
 
+describe("Header", () => {
+  it("o botão Página Inicial leva ao início, com ou sem login", () => {
+    renderizarHeader();
+    expect(screen.getByRole("link", { name: "Página Inicial" })).toHaveAttribute("href", "/");
+
+    sairDoLogin();
+    renderizarHeader();
+    expect(screen.getAllByRole("link", { name: "Página Inicial" })[1]).toHaveAttribute("href", "/");
+  });
+});
+
 describe("Header — login", () => {
   it("quem não entrou vê só o botão Login, que leva à página de entrar", () => {
     sairDoLogin();
