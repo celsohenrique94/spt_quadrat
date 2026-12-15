@@ -43,7 +43,6 @@ Transformar tarefas em objetivos verificáveis:
 "Adicionar validação" → "Escrever testes para entradas inválidas e, em seguida, fazê-los passar"
 "Corrigir o bug" → "Escreva um teste que o reproduza e, em seguida, faça com que ele seja aprovado"
 "Refatorar X" → "Garantir que os testes passem antes e depois"
-"Código Limpo" → "Use variáveis autoexplicativas, para que o código seja fácil de ler e entender."
 
 Para tarefas com várias etapas, apresente um plano resumido:
 
@@ -83,9 +82,9 @@ Testes e conferências no navegador rodam sempre no ambiente de testes, nunca so
 Credenciais de teste ficam só no .env. Nunca use o login real do usuário para testar.
 
 9. Padrões de código
-   Complementa o "Código Limpo" da seção 4.
+   Nomes claros, comentários só onde importa, nada obsoleto.
 
-Nomes em português do Brasil. Nunca o prefixo "eh" em booleanos: use adjetivo ou particípio (aberto, selecionado, abaAtiva) ou possui…/esta….
+Código limpo: nomes autoexplicativos em português do Brasil, para que o código seja fácil de ler e entender. Nunca o prefixo "eh" em booleanos: use adjetivo ou particípio (aberto, selecionado, abaAtiva) ou possui…/esta….
 Comente apenas lógica não óbvia (regras de negócio, workarounds, decisões não triviais) — nunca comente código óbvio.
 Nada de API obsoleta: use a forma atual da versão instalada de cada biblioteca.
 Tailwind, quando o projeto usar: classes em ordem fixa — posição → display/flex/grid e alinhamento → dimensões → espaçamento (p, m, gap) → tipografia (fonte, tamanho, peso, cor) → fundo → borda/raio/divide → efeitos (sombra, opacidade) → cursor/transição → estados (hover, focus, group, after) → responsivo (sm, md, lg).
@@ -95,7 +94,7 @@ Tailwind com Preflight deixa o botão com cursor padrão: use cursor-pointer exp
    Complementa a seção 4: como verificar.
 
 Testes cobrem fluxos principais, falhas reais e casos extremos que possam quebrar o sistema. Evite testes triviais.
-Antes de dizer que terminou: rode a suíte inteira, o lint, a checagem de tipos e o build — tudo no ambiente de testes —, confirmando que tudo passa.
+Antes de dizer que terminou, inclusive em tarefas triviais: rode a suíte inteira, o lint, a checagem de tipos e o build — tudo no ambiente de testes —, confirmando que tudo passa.
 Mudança visual: confira a tela de verdade, em largura de celular e de computador.
 
 11. Git
