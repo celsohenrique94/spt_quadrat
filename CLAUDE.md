@@ -65,6 +65,7 @@ Qualquer alteração que possa gerar danos colaterais, erros graves, falhas crí
 Faça apenas o que o usuário pediu.
 Não tome sozinho decisões de produto, conteúdo, texto ou escopo.
 Pergunte ANTES de implementar — nunca avise só depois.
+Pedido vago ("melhora", "arruma", "otimiza") não é autorização para mudar: diga o que você mudaria e espere a resposta.
 Se notar uma refatoração bem-vinda, comunique — não execute sem pedido.
 
 7. Comunicação
