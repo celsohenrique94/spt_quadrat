@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { GaleriaMidias } from "@/components/GaleriaMidias";
 
 const FOTO = { tipo: "foto", rotulo: "Foto de referência", link: "https://x.dev/poste.jpg" } as const;
@@ -10,29 +10,71 @@ function simularImagemJaCarregada(larguraOriginal: number) {
   vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(larguraOriginal);
 }
 
+// O jsdom não abre a janela da imagem (<dialog>): a simulação só marca como aberta ou fechada.
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+    this.open = false;
+  };
+});
+
+async function ampliarFoto() {
+  const usuario = userEvent.setup();
+  render(<GaleriaMidias midias={[FOTO]} />);
+  fireEvent.load(screen.getByRole("img", { name: "Foto de referência" }));
+  await usuario.click(screen.getByRole("button", { name: "Ampliar: Foto de referência" }));
+  return { usuario, janela: screen.getByRole("dialog", { name: "Foto de referência" }) };
+}
+
 describe("GaleriaMidias", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it("mostra a foto como miniatura que abre a imagem em outra aba", () => {
-    render(<GaleriaMidias midias={[{ tipo: "foto", rotulo: "Foto de referência", link: "https://x.dev/poste.jpg" }]} />);
+  it("mostra a foto como miniatura que amplia na mesma tela e fecha no X", async () => {
+    const { usuario, janela } = await ampliarFoto();
 
-    const imagem = screen.getByRole("img", { name: "Foto de referência" });
-    expect(imagem).toHaveAttribute("src", "https://x.dev/poste.jpg");
-    expect(imagem).toHaveAttribute("loading", "lazy");
-    expect(screen.getByRole("link", { name: "Foto de referência" })).toHaveAttribute("target", "_blank");
+    expect(within(janela).getByRole("img", { name: "Foto de referência" })).toHaveAttribute("src", FOTO.link);
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+
+    await usuario.click(within(janela).getByRole("button", { name: "Fechar imagem" }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("foto do Cloudinary: a miniatura vem reduzida, e o clique abre a imagem original", () => {
+  it("a foto ampliada fecha ao clicar fora dela, mas não ao clicar nela", async () => {
+    const { usuario, janela } = await ampliarFoto();
+
+    await usuario.click(within(janela).getByRole("img", { name: "Foto de referência" }));
+    expect(janela).toHaveAttribute("open");
+
+    // O clique no fundo escuro chega ao próprio <dialog>.
+    await usuario.click(janela);
+    expect(janela).not.toHaveAttribute("open");
+  });
+
+  it("a foto ampliada fecha com o Voltar do aparelho, para não travar a página escondida", async () => {
+    const { janela } = await ampliarFoto();
+
+    fireEvent.popState(window);
+
+    expect(janela).not.toHaveAttribute("open");
+  });
+
+  it("foto do Cloudinary: a miniatura e a foto ampliada usam a mesma versão reduzida", () => {
     const original = "https://res.cloudinary.com/quadrat/image/upload/v1/imagens/poste.jpg";
     render(<GaleriaMidias midias={[{ tipo: "foto", rotulo: "Foto de referência", link: original }]} />);
 
-    expect(screen.getByRole("img", { name: "Foto de referência" })).toHaveAttribute(
-      "src",
-      "https://res.cloudinary.com/quadrat/image/upload/f_auto,q_auto,w_1200,c_limit/v1/imagens/poste.jpg",
-    );
-    expect(screen.getByRole("link", { name: "Foto de referência" })).toHaveAttribute("href", original);
+    const imagens = screen.getAllByRole("img", { name: "Foto de referência", hidden: true });
+    expect(imagens).toHaveLength(2);
+    for (const imagem of imagens) {
+      expect(imagem).toHaveAttribute(
+        "src",
+        "https://res.cloudinary.com/quadrat/image/upload/f_auto,q_auto,w_1200,c_limit/v1/imagens/poste.jpg",
+      );
+    }
   });
 
   it("a foto fica na caixa deitada enquanto carrega e, depois, segue a proporção dela, com até 400 px de altura", () => {
@@ -59,7 +101,7 @@ describe("GaleriaMidias", () => {
     expect(screen.getByRole("img", { name: "Foto de referência" }).closest("div")).not.toHaveClass("aspect-16/10");
   });
 
-  it("a foto com link quebrado continua na caixa deitada", () => {
+  it("a foto com link quebrado continua na caixa deitada e não amplia", () => {
     simularImagemJaCarregada(0);
 
     render(<GaleriaMidias midias={[FOTO]} />);
@@ -68,6 +110,7 @@ describe("GaleriaMidias", () => {
     fireEvent.error(imagem);
 
     expect(imagem.closest("div")).toHaveClass("aspect-16/10");
+    expect(screen.getByRole("button", { name: "Ampliar: Foto de referência" })).toBeDisabled();
   });
 
   it("o vídeo continua na caixa deitada", () => {
