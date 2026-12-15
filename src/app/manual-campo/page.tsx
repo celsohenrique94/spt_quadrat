@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { CabecalhoDetalhe } from "@/components/CabecalhoDetalhe";
 import { CabecalhoPagina } from "@/components/CabecalhoPagina";
 import { ConsultaReferencia } from "@/components/ConsultaReferencia";
@@ -8,6 +9,11 @@ import { Observacao } from "@/components/Observacao";
 import { SecaoDetalhe } from "@/components/SecaoDetalhe";
 import { listarElementosConsulta } from "@/lib/consulta";
 
+const TITULO = "Códigos e Elementos";
+const DESCRICAO = "Abreviações, orientações e referências visuais para cadastrar cada elemento em campo.";
+
+export const metadata: Metadata = { title: TITULO, description: DESCRICAO };
+
 export default async function ManualCampoPage() {
   const elementos = await listarElementosConsulta();
 
@@ -15,8 +21,8 @@ export default async function ManualCampoPage() {
     <>
       <CabecalhoPagina
         secao="Manual de Campo"
-        titulo="Códigos e Elementos"
-        descricao="Abreviações, orientações e referências visuais para cadastrar cada elemento em campo."
+        titulo={TITULO}
+        descricao={DESCRICAO}
       />
 
       {elementos.length === 0 ? (

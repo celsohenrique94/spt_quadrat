@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CabecalhoPagina } from "@/components/CabecalhoPagina";
 
 export const metadata: Metadata = {
-  title: "Página não encontrada — SPT",
+  title: "Página não encontrada",
 };
 
 export default function PaginaNaoEncontrada() {

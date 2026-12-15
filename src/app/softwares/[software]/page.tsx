@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CabecalhoPagina } from "@/components/CabecalhoPagina";
@@ -8,6 +9,18 @@ import { listarSoftwaresConsulta, listarTutoriaisConsulta } from "@/lib/consulta
 // um software cadastrado depois da publicação não existe no build, e a página abre na hora com o "Carregando…".
 // Endereço de um software que não existe mostra a página "não encontrada", mas com o código 200 em vez de 404,
 // porque a resposta já começou a ser enviada.
+function descreverSoftware(nome: string) {
+  return `Comandos, tutoriais e passo a passo do ${nome}.`;
+}
+
+// O título da prévia do link vem do software do endereço. Para robôs como o do WhatsApp, o Next espera esta leitura
+// e põe o título no <head>; para as pessoas, ele chega junto com o resto da página.
+export async function generateMetadata({ params }: PageProps<"/softwares/[software]">): Promise<Metadata> {
+  const { software: slug } = await params;
+  const software = (await listarSoftwaresConsulta()).find((item) => item.slug === slug);
+  return software ? { title: software.nome, description: descreverSoftware(software.nome) } : {};
+}
+
 async function ConteudoSoftware({ params }: { params: PageProps<"/softwares/[software]">["params"] }) {
   const { software: slug } = await params;
   const software = (await listarSoftwaresConsulta()).find((item) => item.slug === slug);
@@ -19,7 +32,7 @@ async function ConteudoSoftware({ params }: { params: PageProps<"/softwares/[sof
       <CabecalhoPagina
         secao="Softwares"
         titulo={software.nome}
-        descricao={`Comandos, tutoriais e passo a passo do ${software.nome}.`}
+        descricao={descreverSoftware(software.nome)}
       />
 
       <ConsultaTutoriais

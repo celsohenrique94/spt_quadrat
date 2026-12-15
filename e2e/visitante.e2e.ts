@@ -51,6 +51,16 @@ test.describe("visitante, sem login", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Página não encontrada" })).toBeVisible();
   });
 
+  test("o link enviado pelo WhatsApp mostra o título da página, a imagem e pede para não aparecer no Google", async ({ request }) => {
+    const resposta = await request.get("/manual-campo", { headers: { "user-agent": "WhatsApp/2.23.20.0 A" } });
+    const cabecalho = (await resposta.text()).split("</head>")[0];
+
+    expect(cabecalho).toContain('<meta property="og:title" content="Códigos e Elementos — SPT"/>');
+    expect(cabecalho).toMatch(/<meta property="og:image" content="https:\/\/sistemapadronizacaotopografico\.vercel\.app\/opengraph-image\.png/);
+    expect(cabecalho).toContain('<meta name="robots" content="noindex, nofollow"/>');
+    expect((await request.get("/opengraph-image.png")).ok()).toBe(true);
+  });
+
   test("o painel pede login", async ({ page }) => {
     await page.goto("/admin/templates/registrar");
 

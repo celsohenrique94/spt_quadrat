@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { CabecalhoDetalhe } from "@/components/CabecalhoDetalhe";
 import { CabecalhoPagina } from "@/components/CabecalhoPagina";
 import { ConsultaReferencia } from "@/components/ConsultaReferencia";
@@ -8,6 +9,11 @@ import { Observacao } from "@/components/Observacao";
 import { SecaoDetalhe } from "@/components/SecaoDetalhe";
 import { listarRepresentacoesConsulta } from "@/lib/consulta";
 
+const TITULO = "Procedimentos de Desenho";
+const DESCRICAO = "Símbolos, layers e padrões de representação de cada elemento no escritório.";
+
+export const metadata: Metadata = { title: TITULO, description: DESCRICAO };
+
 export default async function ProcedimentosDesenhoPage() {
   const representacoes = await listarRepresentacoesConsulta();
 
@@ -15,8 +21,8 @@ export default async function ProcedimentosDesenhoPage() {
     <>
       <CabecalhoPagina
         secao="Manual de Desenho"
-        titulo="Procedimentos de Desenho"
-        descricao="Símbolos, layers e padrões de representação de cada elemento no escritório."
+        titulo={TITULO}
+        descricao={DESCRICAO}
       />
 
       {representacoes.length === 0 ? (

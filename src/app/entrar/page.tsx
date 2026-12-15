@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 export const metadata: Metadata = {
-  title: "Entrar — SPT",
+  title: "Entrar",
 };
 
 // Tela de login do painel admin. `routing="hash"` põe as etapas do login depois do # (ex.: /entrar#/factor-one),

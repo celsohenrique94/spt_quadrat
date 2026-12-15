@@ -16,8 +16,17 @@ const fonteInter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "SPT — Quadrat Topografia",
-  description: "Sistema de Padronização Topográfica da Quadrat Topografia.",
+  // Base dos links da prévia (a imagem) quando alguém envia o endereço do site. Trocar se o site ganhar domínio próprio.
+  metadataBase: new URL("https://sistemapadronizacaotopografico.vercel.app"),
+  // Cada página põe só o próprio nome ("QGIS"), e o modelo completa: "QGIS — SPT".
+  title: { default: "SPT — Quadrat Topografia", template: "%s — SPT" },
+  description:
+    "Consulte os padrões de campo e de escritório da Quadrat Topografia: códigos, equipamentos, comandos, templates e rotinas.",
+  // Sem título e descrição aqui: a prévia usa os da página enviada. A imagem é o src/app/opengraph-image.png.
+  openGraph: { type: "website", locale: "pt_BR", siteName: "SPT — Quadrat Topografia" },
+  twitter: { card: "summary" },
+  // Site de uso interno: os buscadores não listam as páginas. A prévia do link continua funcionando.
+  robots: { index: false, follow: false },
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

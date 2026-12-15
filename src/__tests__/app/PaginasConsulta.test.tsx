@@ -6,7 +6,7 @@ import ManualCampoPage from "@/app/manual-campo/page";
 import EquipamentosCampoPage from "@/app/manual-campo/equipamentos/page";
 import ProcedimentosDesenhoPage from "@/app/manual-desenho/procedimentos/page";
 import TemplatesPage from "@/app/manual-desenho/templates/page";
-import SoftwarePage from "@/app/softwares/[software]/page";
+import SoftwarePage, { generateMetadata as gerarMetadadosSoftware } from "@/app/softwares/[software]/page";
 
 const { leiturasSimuladas } = vi.hoisted(() => ({
   leiturasSimuladas: {
@@ -70,6 +70,19 @@ describe("páginas de consulta", () => {
     expect(screen.getByRole("heading", { level: 1, name: "QGIS" })).toBeInTheDocument();
     expect(screen.getByText("Comandos, tutoriais e passo a passo do QGIS.")).toBeInTheDocument();
     expect(screen.getByText("Nenhum tutorial cadastrado ainda.")).toBeInTheDocument();
+  });
+
+  it("Software: a prévia do link e a aba levam o nome do software do endereço", async () => {
+    leiturasSimuladas.listarSoftwaresConsulta.mockResolvedValue(SOFTWARES);
+    const metadadosDe = (slug: string) =>
+      gerarMetadadosSoftware({ params: Promise.resolve({ software: slug }) } as PageProps<"/softwares/[software]">);
+
+    await expect(metadadosDe("qgis")).resolves.toEqual({
+      title: "QGIS",
+      description: "Comandos, tutoriais e passo a passo do QGIS.",
+    });
+    // Software que não existe fica com o título padrão do site.
+    await expect(metadadosDe("nao-existe")).resolves.toEqual({});
   });
 
   it("Software: endereço de um software que não está cadastrado vai para a página não encontrada", async () => {
