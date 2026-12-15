@@ -61,7 +61,11 @@ export function ConsultaReferencia({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className={ocultarNoCelularSe(detalheAbertoNoCelular)}>
+      {/* No celular a busca e o contador ficam grudados embaixo do topo enquanto a lista rola. O -my-3 com
+          py-3 dá a faixa de fundo que cobre a lista passando por baixo, sem mudar a posição inicial. */}
+      <div
+        className={`max-md:sticky max-md:top-15 max-md:z-10 max-md:-my-3 max-md:py-3 bg-fundo ${ocultarNoCelularSe(detalheAbertoNoCelular)}`}
+      >
         <CampoBusca
           id={idBusca}
           rotulo={rotuloBusca}
