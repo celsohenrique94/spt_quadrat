@@ -7,6 +7,7 @@ const PAGINAS_CONSULTA = [
   ["/manual-campo/equipamentos", "Equipamentos e Procedimentos"],
   ["/manual-desenho/procedimentos", "Procedimentos de Desenho"],
   ["/manual-desenho/templates", "Templates e Materiais"],
+  ["/busca", "Buscar"],
 ] as const;
 
 test.describe("visitante, sem login", () => {
@@ -74,6 +75,28 @@ test.describe("visitante, sem login", () => {
       "true",
     );
     await expect(page.getByRole("article").getByText(MARCADOR_BANCO_TESTES.descricao)).toBeVisible();
+  });
+
+  test("a lupa do topo abre a busca geral, o resultado abre o item, e o Voltar traz a busca de volta", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("banner").getByRole("link", { name: "Buscar" }).click();
+    await expect(page).toHaveURL(/\/busca$/);
+
+    const campo = page.getByRole("searchbox", { name: "Buscar em todo o SPT" });
+    await expect(campo).toBeFocused();
+    await campo.fill("onibus");
+    await expect(page).toHaveURL(/\/busca\?termo=onibus$/);
+
+    await page
+      .getByRole("list", { name: "Códigos e Elementos" })
+      .getByRole("link", { name: new RegExp(MARCADOR_BANCO_TESTES.nome) })
+      .click();
+    await expect(page).toHaveURL(new RegExp(`/manual-campo\\?item=${MARCADOR_BANCO_TESTES.slug}$`));
+    await expect(page.getByRole("article").getByText(MARCADOR_BANCO_TESTES.descricao)).toBeVisible();
+
+    await page.goBack();
+    await expect(campo).toHaveValue("onibus");
+    await expect(page.getByRole("list", { name: "Códigos e Elementos" })).toContainText(MARCADOR_BANCO_TESTES.nome);
   });
 
   test("o painel pede login", async ({ page }) => {

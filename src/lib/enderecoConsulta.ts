@@ -1,5 +1,6 @@
 export const PARAMETRO_ITEM = "item";
 export const PARAMETRO_EQUIPAMENTO = "equipamento";
+export const PARAMETRO_TERMO = "termo";
 
 // Troca só o endereço, sem ir ao servidor: o Next acompanha o pushState/replaceState e atualiza o useSearchParams.
 // "push" cria uma entrada no histórico (o Voltar desfaz); "replace" troca a atual.

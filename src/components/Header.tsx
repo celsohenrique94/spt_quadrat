@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 import { ID_BARRA_LATERAL } from "@/components/BarraLateral";
 import { BotaoTema } from "@/components/BotaoTema";
-import { IconeCasa, IconeFechar, IconeMenu } from "@/components/Icones";
+import { IconeBusca, IconeFechar, IconeMenu } from "@/components/Icones";
 import { CAMINHO_ADMIN, CAMINHO_ENTRAR, caminhoDoAdmin } from "@/lib/login";
 
 const CLASSES_BOTAO_TOPO =
@@ -88,14 +88,23 @@ export function Header({ menuAberto, aoAlternarMenu, aoNavegar }: PropriedadesHe
         </Link>
 
         <span aria-hidden="true" className="hidden w-px h-5 bg-linha sm:block" />
-        {/* No celular fica só a casa, para caber com o Admin e o perfil; o nome continua para o leitor de tela. */}
+        {/* No celular só cabe a lupa, com o Admin e o perfil: a página inicial continua no logo e no Início da
+            gaveta. De 640 a 767px a lupa fica sem o nome, para caber ao lado de Página Inicial; o nome continua
+            para o leitor de tela. */}
         <Link
           href="/"
           onClick={aoNavegar}
-          className="inline-flex shrink-0 items-center justify-center size-10 text-sm font-semibold whitespace-nowrap text-tinta bg-fundo border border-linha-forte rounded-md transition-colors hover:bg-sutil sm:w-auto sm:px-4"
+          className="hidden shrink-0 items-center h-10 px-4 text-sm font-semibold whitespace-nowrap text-tinta bg-fundo border border-linha-forte rounded-md transition-colors hover:bg-sutil sm:inline-flex"
         >
-          <IconeCasa className="size-4.5 sm:hidden" />
-          <span className="sr-only sm:not-sr-only">Página Inicial</span>
+          Página Inicial
+        </Link>
+        <Link
+          href="/busca"
+          onClick={aoNavegar}
+          className="inline-flex shrink-0 items-center justify-center size-10 gap-2 text-sm font-semibold whitespace-nowrap text-tinta bg-fundo border border-linha-forte rounded-md transition-colors hover:bg-sutil md:w-auto md:px-4"
+        >
+          <IconeBusca className="size-4.5" />
+          <span className="sr-only md:not-sr-only">Buscar</span>
         </Link>
 
         <BotaoTema />

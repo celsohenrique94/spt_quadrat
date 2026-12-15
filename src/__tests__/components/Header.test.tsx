@@ -20,6 +20,14 @@ describe("Header", () => {
   });
 });
 
+describe("Header — busca", () => {
+  it("a lupa leva à página de busca, com o nome Buscar para o leitor de tela", () => {
+    renderizarHeader();
+
+    expect(screen.getByRole("link", { name: "Buscar" })).toHaveAttribute("href", "/busca");
+  });
+});
+
 describe("Header — login", () => {
   it("quem não entrou vê só o botão Login, que leva à página de entrar", () => {
     sairDoLogin();
