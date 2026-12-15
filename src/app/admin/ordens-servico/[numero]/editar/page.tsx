@@ -10,10 +10,6 @@ import { MENSAGENS_FALHA } from "@/lib/estadoFormulario";
 import { buscarOrdemParaEdicao, lerNumeroOrdem, listarOpcoesOrdemServico } from "@/lib/leiturasOrdensServico";
 import { situacaoPermiteEdicao } from "@/lib/ordensServico";
 
-// O número da OS só é conhecido no pedido, e a barra lateral (no layout) lê o endereço da página: sem isso o build
-// recusa a rota. A navegação para cá espera o servidor responder, em vez de mostrar antes uma tela de carregamento.
-export const instant = false;
-
 // O número vem do endereço e a OS muda: tudo é lido na hora do pedido.
 async function EdicaoOrdem({ parametros }: { parametros: PageProps<"/admin/ordens-servico/[numero]/editar">["params"] }) {
   const numero = lerNumeroOrdem((await parametros).numero);

@@ -8,10 +8,6 @@ import { EstadoVazio } from "@/components/EstadoVazio";
 import { buscarOrdemServico, lerNumeroOrdem } from "@/lib/leiturasOrdensServico";
 import { situacaoPermiteEdicao } from "@/lib/ordensServico";
 
-// O número da OS só é conhecido no pedido, e a barra lateral (no layout) lê o endereço da página: sem isso o build
-// recusa a rota. A navegação para cá espera o servidor responder, em vez de mostrar antes uma tela de carregamento.
-export const instant = false;
-
 // O número vem do endereço e a OS muda (editar, concluir): tudo é lido na hora do pedido.
 async function Ordem({ parametros }: { parametros: PageProps<"/admin/ordens-servico/[numero]">["params"] }) {
   const numero = lerNumeroOrdem((await parametros).numero);
