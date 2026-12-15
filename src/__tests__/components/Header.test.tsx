@@ -10,13 +10,13 @@ function renderizarHeader() {
 }
 
 describe("Header", () => {
-  it("o botão Página Inicial leva ao início, com ou sem login", () => {
+  it("o botão Início leva ao início, com ou sem login", () => {
     renderizarHeader();
-    expect(screen.getByRole("link", { name: "Página Inicial" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Início" })).toHaveAttribute("href", "/");
 
     sairDoLogin();
     renderizarHeader();
-    expect(screen.getAllByRole("link", { name: "Página Inicial" })[1]).toHaveAttribute("href", "/");
+    expect(screen.getAllByRole("link", { name: "Início" })[1]).toHaveAttribute("href", "/");
   });
 });
 

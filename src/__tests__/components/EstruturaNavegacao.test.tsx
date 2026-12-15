@@ -42,7 +42,9 @@ describe("EstruturaNavegacao", () => {
     expect(
       screen.getByRole("link", { name: "Códigos e Elementos" })
     ).not.toHaveAttribute("aria-current");
-    expect(screen.getByRole("link", { name: "Início" })).not.toHaveAttribute(
+    expect(
+      within(screen.getByRole("navigation", { name: "Navegação principal" })).getByRole("link", { name: "Início" })
+    ).not.toHaveAttribute(
       "aria-current"
     );
     expect(

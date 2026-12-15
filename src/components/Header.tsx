@@ -63,41 +63,44 @@ export function Header({ menuAberto, aoAlternarMenu, aoNavegar }: PropriedadesHe
           )}
         </button>
 
-        <Link
-          href="/"
-          aria-label="Página inicial Quadrat Topografia"
-          onClick={aoNavegar}
-          className="flex shrink-0 items-center rounded-md"
-        >
-          <Image
-            src="/logoquadrat-horizontal.png"
-            alt="Logo Quadrat Topografia"
-            width={1024}
-            height={238}
-            loading="eager"
-            className="w-auto h-6 dark:hidden"
-          />
-          <Image
-            src="/logoquadrat-horizontal-branca.png"
-            alt="Logo Quadrat Topografia"
-            width={1024}
-            height={238}
-            loading="eager"
-            className="hidden w-auto h-6 dark:block"
-          />
-        </Link>
+        {/* lg:w-60 são os 264px da barra lateral menos o lg:pl-6: o Início termina na linha da barra. */}
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3 lg:w-60">
+          <Link
+            href="/"
+            aria-label="Página inicial Quadrat Topografia"
+            onClick={aoNavegar}
+            className="flex shrink-0 items-center rounded-md"
+          >
+            <Image
+              src="/logoquadrat-horizontal.png"
+              alt="Logo Quadrat Topografia"
+              width={1024}
+              height={238}
+              loading="eager"
+              className="w-auto h-6 dark:hidden"
+            />
+            <Image
+              src="/logoquadrat-horizontal-branca.png"
+              alt="Logo Quadrat Topografia"
+              width={1024}
+              height={238}
+              loading="eager"
+              className="hidden w-auto h-6 dark:block"
+            />
+          </Link>
 
-        <span aria-hidden="true" className="hidden w-px h-5 bg-linha sm:block" />
-        {/* No celular só cabe a lupa, com o Admin e o perfil: a página inicial continua no logo e no Início da
-            gaveta. De 640 a 767px a lupa fica sem o nome, para caber ao lado de Página Inicial; o nome continua
-            para o leitor de tela. */}
-        <Link
-          href="/"
-          onClick={aoNavegar}
-          className="hidden shrink-0 items-center h-10 px-4 text-sm font-semibold whitespace-nowrap text-tinta bg-fundo border border-linha-forte rounded-md transition-colors hover:bg-sutil sm:inline-flex"
-        >
-          Página Inicial
-        </Link>
+          <span aria-hidden="true" className="hidden w-px h-5 bg-linha sm:block" />
+          {/* No celular só cabe a lupa, com o Admin e o perfil: a página inicial continua no logo e no Início da
+              gaveta. De 640 a 767px a lupa fica sem o nome, para caber ao lado de Início; o nome continua
+              para o leitor de tela. */}
+          <Link
+            href="/"
+            onClick={aoNavegar}
+            className="hidden shrink-0 items-center h-10 px-4 text-sm font-semibold whitespace-nowrap text-tinta bg-fundo border border-linha-forte rounded-md transition-colors hover:bg-sutil sm:inline-flex lg:ml-auto"
+          >
+            Início
+          </Link>
+        </div>
         <Link
           href="/busca"
           onClick={aoNavegar}
