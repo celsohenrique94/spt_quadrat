@@ -1,3 +1,5 @@
+Estas regras valem para todos os projetos. Quando o CLAUDE.md da raiz do projeto tratar do mesmo ponto, ele prevalece; no que ele não tratar, valem estas.
+
 Estas regras priorizam cautela em vez de velocidade. Em tarefas triviais, use o bom senso.
 
 1. Pense antes de programar
@@ -118,3 +120,9 @@ Refatore só com motivo concreto: a mesma regra repetida em 3 ou mais lugares, c
 Antes, comunique o motivo e o plano e espere a autorização do usuário.
 Passos pequenos, sem mudar o comportamento, com os testes passando antes e depois, em commit separado (refactor:).
 Prefira código repetido a uma abstração errada. Se entender um fluxo passar a exigir pular entre muitos arquivos, a refatoração foi longe demais.
+
+14. Documentação
+   docs/ é a base de entendimento do projeto.
+
+Mantenha docs/como-funciona.md atualizado a cada mudança: páginas, fluxos, comandos e próximos passos.
+A pasta docs/ fica só no computador (no .gitignore) e nunca vai para commits.
