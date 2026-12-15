@@ -110,3 +110,11 @@ Nunca inclua a linha "Co-Authored-By: Claude…" nem qualquer menção ao Claude
 
 Scripts e arquivos temporários ficam na pasta de rascunho da sessão e são apagados ao terminar.
 Pare só os programas que você mesmo iniciou. Nunca derrube nem duplique um servidor que o usuário deixou rodando.
+
+13. Refatoração
+   Só com motivo, pequena e separada.
+
+Refatore só com motivo concreto: a mesma regra repetida em 3 ou mais lugares, código confuso que já causou bug, ou código que precisa mudar e está difícil de mudar.
+Antes, comunique o motivo e o plano e espere a autorização do usuário.
+Passos pequenos, sem mudar o comportamento, com os testes passando antes e depois, em commit separado (refactor:).
+Prefira código repetido a uma abstração errada. Se entender um fluxo passar a exigir pular entre muitos arquivos, a refatoração foi longe demais.
