@@ -6,8 +6,9 @@ import { MARCADORES_CACHE } from "@/lib/consulta";
 import { CODIGOS_PRISMA, codigoErroPrisma, constraintRecusada } from "@/lib/errosBanco";
 import {
   MENSAGENS_FALHA,
-  MENSAGENS_SUCESSO,
   falhaGeral,
+  lerValores,
+  respostaSucesso,
   type EstadoFormulario,
   type ModoFormulario,
 } from "@/lib/estadoFormulario";
@@ -46,7 +47,7 @@ export async function salvarProcedimento(
     Object.fromEntries([...formulario.entries()].map(([campo, valor]) => [campo, String(valor)])),
   );
   const valores = {
-    ...Object.fromEntries(campos.map((campo) => [campo, String(formulario.get(campo) ?? "")])),
+    ...lerValores(formulario, campos),
     ...valoresDosPassos(passos),
   };
   const falhar = (erros: Record<string, string>): EstadoFormulario => ({ situacao: "erro", erros, valores });
@@ -98,10 +99,5 @@ export async function salvarProcedimento(
   refresh();
   // Renova na hora as páginas de consulta que mostram esse assunto.
   updateTag(MARCADORES_CACHE.procedimentos);
-  return {
-    situacao: "sucesso",
-    mensagem: MENSAGENS_SUCESSO[modo],
-    erros: {},
-    valores: modo === "registrar" ? {} : valores,
-  };
+  return respostaSucesso(modo, valores);
 }

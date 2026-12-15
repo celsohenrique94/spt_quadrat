@@ -10,6 +10,7 @@ import {
   MENSAGENS_FALHA,
   MENSAGENS_SUCESSO,
   falhaGeral,
+  lerValores,
   type EstadoFormulario,
   type ModoFormulario,
 } from "@/lib/estadoFormulario";
@@ -76,7 +77,7 @@ export async function salvarOrdemServico(
   // Os equipamentos marcados voltam para a tela separados por vírgula ("4,1"), e as equipes uma por linha,
   // porque os valores são textos.
   const valores: Record<string, string> = {
-    ...Object.fromEntries(campos.map((campo) => [campo, String(formulario.get(campo) ?? "")])),
+    ...lerValores(formulario, campos),
     equipamentos: equipamentosMarcados.join(","),
     equipe: equipes.join(SEPARADOR_EQUIPES),
   };
@@ -211,7 +212,7 @@ async function finalizarOrdemServico(
   validar: (valores: Record<string, string>) => { erros: Record<string, string> } | { finalizacao: Finalizacao },
   mensagemSucesso: string,
 ): Promise<EstadoFormulario> {
-  const valores = Object.fromEntries(campos.map((campo) => [campo, String(formulario.get(campo) ?? "")]));
+  const valores = lerValores(formulario, campos);
   const { userId } = await auth();
   if (!userId) return falhaGeral(MENSAGENS_FALHA.sessaoEncerrada, valores);
 

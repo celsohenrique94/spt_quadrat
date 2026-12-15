@@ -8,6 +8,7 @@ import { RodapeFormulario } from "@/components/RodapeFormulario";
 import { SelecoesEncadeadas } from "@/components/SelecoesEncadeadas";
 import {
   ESTADO_INICIAL_FORMULARIO,
+  errosDaTela,
   type EstadoFormulario,
   type ModoFormulario,
 } from "@/lib/estadoFormulario";
@@ -45,10 +46,7 @@ export function FormularioTutorial({
   const { refFormulario, alterado, aoMudarFormulario } = useFormularioAlterado(tutorialEmEdicao);
   const exibirCampos = modo === "registrar" || tutorialEmEdicao !== undefined;
 
-  // No Editar, o erro só vale para o tutorial em que aconteceu: ao trocar de tutorial, ele some.
-  const erroDaTelaAtual =
-    estado.situacao === "erro" && (modo === "registrar" || estado.valores.id === idSelecionado);
-  const erros = erroDaTelaAtual ? estado.erros : {};
+  const { erroDaTelaAtual, erros } = errosDaTela(estado, modo, idSelecionado);
 
   // Depois de um envio, o React limpa o formulário e o refaz com os valores iniciais: por isso o que
   // foi digitado volta como valor inicial quando há erro.

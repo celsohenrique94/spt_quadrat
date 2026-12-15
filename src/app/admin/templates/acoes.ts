@@ -6,8 +6,9 @@ import { MARCADORES_CACHE } from "@/lib/consulta";
 import { CODIGOS_PRISMA, codigoErroPrisma, constraintRecusada } from "@/lib/errosBanco";
 import {
   MENSAGENS_FALHA,
-  MENSAGENS_SUCESSO,
   falhaGeral,
+  lerValores,
+  respostaSucesso,
   type EstadoFormulario,
   type ModoFormulario,
 } from "@/lib/estadoFormulario";
@@ -38,7 +39,7 @@ export async function salvarTemplate(
   formulario: FormData,
 ): Promise<EstadoFormulario> {
   const campos = modo === "editar" ? ["id", ...CAMPOS_FORMULARIO] : CAMPOS_FORMULARIO;
-  const valores = Object.fromEntries(campos.map((campo) => [campo, String(formulario.get(campo) ?? "")]));
+  const valores = lerValores(formulario, campos);
   const falhar = (erros: Record<string, string>): EstadoFormulario => ({ situacao: "erro", erros, valores });
   // Só quem entrou no painel pode gravar. As páginas também são protegidas (src/proxy.ts), mas a ação pode
   // ser chamada direto, sem passar pela página. A conferência vem depois de ler o formulário para que, se a
@@ -83,10 +84,5 @@ export async function salvarTemplate(
   refresh();
   // Renova na hora as páginas de consulta que mostram esse assunto.
   updateTag(MARCADORES_CACHE.templates);
-  return {
-    situacao: "sucesso",
-    mensagem: MENSAGENS_SUCESSO[modo],
-    erros: {},
-    valores: modo === "registrar" ? {} : valores,
-  };
+  return respostaSucesso(modo, valores);
 }

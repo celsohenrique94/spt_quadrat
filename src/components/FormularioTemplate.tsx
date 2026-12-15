@@ -10,6 +10,7 @@ import {
 import { RodapeFormulario } from "@/components/RodapeFormulario";
 import {
   ESTADO_INICIAL_FORMULARIO,
+  errosDaTela,
   type EstadoFormulario,
   type ModoFormulario,
 } from "@/lib/estadoFormulario";
@@ -37,10 +38,7 @@ export function FormularioTemplate({
   const { refFormulario, alterado, aoMudarFormulario } = useFormularioAlterado(templateEmEdicao);
   const exibirCampos = modo === "registrar" || templateEmEdicao !== undefined;
 
-  // No Editar, o erro só vale para o template em que aconteceu: ao trocar de template, ele some.
-  const erroDaTelaAtual =
-    estado.situacao === "erro" && (modo === "registrar" || estado.valores.id === idSelecionado);
-  const erros = erroDaTelaAtual ? estado.erros : {};
+  const { erroDaTelaAtual, erros } = errosDaTela(estado, modo, idSelecionado);
 
   // Depois de um envio, o React limpa o formulário e o refaz com os valores iniciais: por isso o que
   // foi digitado volta como valor inicial quando há erro.

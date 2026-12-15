@@ -29,3 +29,24 @@ export const MENSAGENS_FALHA = {
 export function falhaGeral(mensagem: string, valores: Record<string, string>): EstadoFormulario {
   return { situacao: "erro", mensagem, erros: {}, valores };
 }
+
+// No Editar, o erro só vale para o registro em que aconteceu: ao trocar de registro, ele some.
+export function errosDaTela(estado: EstadoFormulario, modo: ModoFormulario, idSelecionado: string) {
+  const erroDaTelaAtual =
+    estado.situacao === "erro" && (modo === "registrar" || estado.valores.id === idSelecionado);
+  return { erroDaTelaAtual, erros: erroDaTelaAtual ? estado.erros : {} };
+}
+
+export function lerValores(formulario: FormData, campos: readonly string[]): Record<string, string> {
+  return Object.fromEntries(campos.map((campo) => [campo, String(formulario.get(campo) ?? "")]));
+}
+
+// No Registrar o formulário volta vazio, pronto para o próximo cadastro; no Editar continua com o que foi salvo.
+export function respostaSucesso(modo: ModoFormulario, valores: Record<string, string>): EstadoFormulario {
+  return {
+    situacao: "sucesso",
+    mensagem: MENSAGENS_SUCESSO[modo],
+    erros: {},
+    valores: modo === "registrar" ? {} : valores,
+  };
+}
