@@ -15,10 +15,14 @@ function descreverSoftware(nome: string) {
 
 // O título da prévia do link vem do software do endereço. Para robôs como o do WhatsApp, o Next espera esta leitura
 // e põe o título no <head>; para as pessoas, ele chega junto com o resto da página.
-export async function generateMetadata({ params }: PageProps<"/softwares/[software]">): Promise<Metadata> {
-  const { software: slug } = await params;
-  const software = (await listarSoftwaresConsulta()).find((item) => item.slug === slug);
-  return software ? { title: software.nome, description: descreverSoftware(software.nome) } : {};
+// Com um tutorial no endereço (?item=...), a prévia mostra o título e a descrição dele.
+export async function generateMetadata({ params, searchParams }: PageProps<"/softwares/[software]">): Promise<Metadata> {
+  const [{ software: slug }, { item }] = await Promise.all([params, searchParams]);
+  const software = (await listarSoftwaresConsulta()).find((opcao) => opcao.slug === slug);
+  if (!software) return {};
+  const tutorial = (await listarTutoriaisConsulta(slug)).find((opcao) => opcao.slug === item);
+  if (!tutorial) return { title: software.nome, description: descreverSoftware(software.nome) };
+  return { title: tutorial.titulo, description: tutorial.descricao };
 }
 
 async function ConteudoSoftware({ params }: { params: PageProps<"/softwares/[software]">["params"] }) {

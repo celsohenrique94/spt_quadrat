@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { CabecalhoDetalhe } from "@/components/CabecalhoDetalhe";
 import { ConsultaReferencia } from "@/components/ConsultaReferencia";
 import { ListaPassos } from "@/components/ListaPassos";
 import { Observacao } from "@/components/Observacao";
 import { SecaoDetalhe } from "@/components/SecaoDetalhe";
 import type { CategoriaEquipamentoConsulta } from "@/lib/consulta";
+import { PARAMETRO_EQUIPAMENTO, PARAMETRO_ITEM, trocarParametrosEndereco } from "@/lib/enderecoConsulta";
 
 interface OpcaoGrupo {
   id: number;
@@ -56,18 +58,46 @@ function GrupoOpcoes({ idRotulo, rotulo, opcoes, idSelecionado, aoSelecionar }: 
   );
 }
 
+// O equipamento escolhido vem do endereço (?equipamento=...), que só é conhecido no pedido.
+export function ConsultaEquipamentos(propriedades: { categorias: CategoriaEquipamentoConsulta[] }) {
+  return (
+    <Suspense fallback={<p className="text-sm text-suave">Carregando…</p>}>
+      <ConsultaEquipamentosDoEndereco {...propriedades} />
+    </Suspense>
+  );
+}
+
 // Recebe só categorias com equipamento e equipamentos com procedimento (listarEquipamentosConsulta),
 // por isso sempre há uma categoria e um equipamento para mostrar.
-export function ConsultaEquipamentos({ categorias }: { categorias: CategoriaEquipamentoConsulta[] }) {
-  const [categoriaSelecionadaId, definirCategoriaSelecionadaId] = useState(categorias[0].id);
-  const [equipamentoSelecionadoId, definirEquipamentoSelecionadoId] = useState<number | null>(null);
-
+function ConsultaEquipamentosDoEndereco({ categorias }: { categorias: CategoriaEquipamentoConsulta[] }) {
+  const slugNoEndereco = useSearchParams().get(PARAMETRO_EQUIPAMENTO);
+  // A categoria é a do equipamento do endereço; sem ele (ou com um que não existe), a primeira.
   const categoriaAtiva =
-    categorias.find((categoria) => categoria.id === categoriaSelecionadaId) ?? categorias[0];
-  // Ao trocar de categoria, o equipamento anterior não pertence à nova e cai no primeiro dela.
+    categorias.find((categoria) => categoria.equipamentos.some((equipamento) => equipamento.slug === slugNoEndereco)) ??
+    categorias[0];
   const equipamentoAtivo =
-    categoriaAtiva.equipamentos.find((equipamento) => equipamento.id === equipamentoSelecionadoId) ??
+    categoriaAtiva.equipamentos.find((equipamento) => equipamento.slug === slugNoEndereco) ??
     categoriaAtiva.equipamentos[0];
+
+  // Categoria e equipamento funcionam como filtros: trocam o endereço sem entrar no histórico. O procedimento
+  // aberto é de outro equipamento, por isso sai do endereço.
+  const escolherEquipamento = (slug: string) => {
+    trocarParametrosEndereco((parametros) => {
+      parametros.set(PARAMETRO_EQUIPAMENTO, slug);
+      parametros.delete(PARAMETRO_ITEM);
+    }, "replace");
+  };
+
+  // Tocar na categoria que já está aberta não muda o equipamento escolhido.
+  const escolherCategoria = (id: number) => {
+    const categoria = categorias.find((opcao) => opcao.id === id);
+    if (categoria && categoria.id !== categoriaAtiva.id) escolherEquipamento(categoria.equipamentos[0].slug);
+  };
+
+  const escolherEquipamentoPorId = (id: number) => {
+    const equipamento = categoriaAtiva.equipamentos.find((opcao) => opcao.id === id);
+    if (equipamento) escolherEquipamento(equipamento.slug);
+  };
 
   return (
     <div className="flex flex-col gap-5">
@@ -76,7 +106,7 @@ export function ConsultaEquipamentos({ categorias }: { categorias: CategoriaEqui
         rotulo="Categoria"
         opcoes={categorias}
         idSelecionado={categoriaAtiva.id}
-        aoSelecionar={definirCategoriaSelecionadaId}
+        aoSelecionar={escolherCategoria}
       />
 
       <GrupoOpcoes
@@ -84,7 +114,7 @@ export function ConsultaEquipamentos({ categorias }: { categorias: CategoriaEqui
         rotulo="Equipamento"
         opcoes={categoriaAtiva.equipamentos}
         idSelecionado={equipamentoAtivo.id}
-        aoSelecionar={definirEquipamentoSelecionadoId}
+        aoSelecionar={escolherEquipamentoPorId}
       />
 
       <ConsultaReferencia
@@ -93,7 +123,7 @@ export function ConsultaEquipamentos({ categorias }: { categorias: CategoriaEqui
         rotuloBusca="Buscar procedimento"
         exemploBusca="Ex.: NTRIP, base, rover"
         itens={equipamentoAtivo.procedimentos.map((procedimento) => ({
-          identificador: String(procedimento.id),
+          identificador: procedimento.slug,
           nome: procedimento.titulo,
           textoBusca: `${procedimento.titulo} ${procedimento.descricao}`,
           detalhe: (

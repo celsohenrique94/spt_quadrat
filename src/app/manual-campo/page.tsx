@@ -5,6 +5,7 @@ import { ConsultaReferencia } from "@/components/ConsultaReferencia";
 import { EstadoVazio } from "@/components/EstadoVazio";
 import { Etiqueta } from "@/components/Etiqueta";
 import { GaleriaMidias } from "@/components/GaleriaMidias";
+import { MarcadorPedido } from "@/components/MarcadorPedido";
 import { Observacao } from "@/components/Observacao";
 import { SecaoDetalhe } from "@/components/SecaoDetalhe";
 import { listarElementosConsulta } from "@/lib/consulta";
@@ -12,7 +13,13 @@ import { listarElementosConsulta } from "@/lib/consulta";
 const TITULO = "Códigos e Elementos";
 const DESCRICAO = "Abreviações, orientações e referências visuais para cadastrar cada elemento em campo.";
 
-export const metadata: Metadata = { title: TITULO, description: DESCRICAO };
+// Link com um elemento (?item=...): a prévia e a aba mostram o nome e a descrição dele.
+export async function generateMetadata({ searchParams }: PageProps<"/manual-campo">): Promise<Metadata> {
+  const { item } = await searchParams;
+  const elemento = (await listarElementosConsulta()).find(({ slug }) => slug === item);
+  if (!elemento) return { title: TITULO, description: DESCRICAO };
+  return { title: elemento.nome, description: elemento.descricao ?? DESCRICAO };
+}
 
 export default async function ManualCampoPage() {
   const elementos = await listarElementosConsulta();
@@ -24,6 +31,7 @@ export default async function ManualCampoPage() {
         titulo={TITULO}
         descricao={DESCRICAO}
       />
+      <MarcadorPedido />
 
       {elementos.length === 0 ? (
         <EstadoVazio mensagem="Nenhum elemento cadastrado ainda." />
@@ -43,7 +51,7 @@ export default async function ManualCampoPage() {
             ];
 
             return {
-              identificador: String(elemento.id),
+              identificador: elemento.slug,
               etiqueta: <Etiqueta>{elemento.codigo}</Etiqueta>,
               nome: elemento.nome,
               complemento: elemento.tipoElemento.nome,

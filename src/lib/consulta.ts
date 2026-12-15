@@ -28,6 +28,7 @@ export async function listarElementosConsulta() {
       id: true,
       codigo: true,
       nome: true,
+      slug: true,
       descricao: true,
       linkFoto: true,
       linkVideo: true,
@@ -65,6 +66,7 @@ export async function listarRepresentacoesConsulta() {
       id: true,
       codigo: true,
       nome: true,
+      slug: true,
       representacaoDesenho: {
         select: { descricao: true, linkSimbolo: true, linkVideo: true, observacao: true },
       },
@@ -116,6 +118,7 @@ export async function listarTutoriaisConsulta(slugSoftware: string) {
       id: true,
       rotulo: true,
       titulo: true,
+      slug: true,
       comando: true,
       descricao: true,
       linkVideo: true,
@@ -145,11 +148,13 @@ export async function listarEquipamentosConsulta() {
         select: {
           id: true,
           nome: true,
+          slug: true,
           procedimentosEquipamento: {
             where: { ativo: true },
             select: {
               id: true,
               titulo: true,
+              slug: true,
               descricao: true,
               software: true,
               versaoSoftware: true,
@@ -172,6 +177,7 @@ export async function listarEquipamentosConsulta() {
         .map((equipamento) => ({
           id: equipamento.id,
           nome: equipamento.nome,
+          slug: equipamento.slug,
           procedimentos: equipamento.procedimentosEquipamento
             .map((procedimento) => ({ ...procedimento, passos: comoPassos(procedimento.passos) }))
             .toSorted((primeiro, segundo) => ordemAlfabetica.compare(primeiro.titulo, segundo.titulo)),

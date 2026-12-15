@@ -61,6 +61,21 @@ test.describe("visitante, sem login", () => {
     expect((await request.get("/opengraph-image.png")).ok()).toBe(true);
   });
 
+  test("o link de um item abre direto nele, e a prévia do WhatsApp mostra o nome dele", async ({ page, request }) => {
+    const endereco = `/manual-campo?item=${MARCADOR_BANCO_TESTES.slug}`;
+    const resposta = await request.get(endereco, { headers: { "user-agent": "WhatsApp/2.23.20.0 A" } });
+    expect((await resposta.text()).split("</head>")[0]).toContain(
+      `<meta property="og:title" content="${MARCADOR_BANCO_TESTES.nome} — SPT"/>`,
+    );
+
+    await page.goto(endereco);
+    await expect(page.getByRole("button", { name: new RegExp(MARCADOR_BANCO_TESTES.nome) })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    await expect(page.getByRole("article").getByText(MARCADOR_BANCO_TESTES.descricao)).toBeVisible();
+  });
+
   test("o painel pede login", async ({ page }) => {
     await page.goto("/admin/templates/registrar");
 

@@ -31,7 +31,7 @@ export function ConsultaTutoriais({
       rotuloBusca={rotuloBusca}
       exemploBusca={exemploBusca}
       itens={tutoriais.map((tutorial) => ({
-        identificador: String(tutorial.id),
+        identificador: tutorial.slug,
         etiqueta: <Etiqueta>{tutorial.rotulo}</Etiqueta>,
         nome: tutorial.titulo,
         textoBusca: `${tutorial.rotulo} ${tutorial.titulo} ${tutorial.comando ?? ""} ${tutorial.categoriaTutorial.nome} ${tutorial.descricao}`,

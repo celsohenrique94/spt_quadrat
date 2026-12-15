@@ -5,6 +5,7 @@ import { ConsultaReferencia } from "@/components/ConsultaReferencia";
 import { EstadoVazio } from "@/components/EstadoVazio";
 import { Etiqueta } from "@/components/Etiqueta";
 import { GaleriaMidias } from "@/components/GaleriaMidias";
+import { MarcadorPedido } from "@/components/MarcadorPedido";
 import { Observacao } from "@/components/Observacao";
 import { SecaoDetalhe } from "@/components/SecaoDetalhe";
 import { listarRepresentacoesConsulta } from "@/lib/consulta";
@@ -12,7 +13,13 @@ import { listarRepresentacoesConsulta } from "@/lib/consulta";
 const TITULO = "Procedimentos de Desenho";
 const DESCRICAO = "Símbolos, layers e padrões de representação de cada elemento no escritório.";
 
-export const metadata: Metadata = { title: TITULO, description: DESCRICAO };
+// Link com um elemento (?item=...): a prévia e a aba mostram o nome dele e a orientação de desenho.
+export async function generateMetadata({ searchParams }: PageProps<"/manual-desenho/procedimentos">): Promise<Metadata> {
+  const { item } = await searchParams;
+  const representacao = (await listarRepresentacoesConsulta()).find(({ slug }) => slug === item);
+  if (!representacao) return { title: TITULO, description: DESCRICAO };
+  return { title: representacao.nome, description: representacao.descricao ?? DESCRICAO };
+}
 
 export default async function ProcedimentosDesenhoPage() {
   const representacoes = await listarRepresentacoesConsulta();
@@ -24,6 +31,7 @@ export default async function ProcedimentosDesenhoPage() {
         titulo={TITULO}
         descricao={DESCRICAO}
       />
+      <MarcadorPedido />
 
       {representacoes.length === 0 ? (
         <EstadoVazio mensagem="Nenhum procedimento de desenho cadastrado ainda." />
@@ -43,7 +51,7 @@ export default async function ProcedimentosDesenhoPage() {
             ];
 
             return {
-              identificador: String(representacao.id),
+              identificador: representacao.slug,
               etiqueta: <Etiqueta>{representacao.codigo}</Etiqueta>,
               nome: representacao.nome,
               textoBusca: `${representacao.codigo} ${representacao.nome}`,
