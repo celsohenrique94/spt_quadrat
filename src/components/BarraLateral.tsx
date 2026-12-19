@@ -98,7 +98,7 @@ function GruposBarraLateral({ grupos, rotaAtual, aoSelecionar }: PropriedadesGru
                 onClick={aoSelecionar}
                 className={`flex items-center min-h-10 py-2 pr-3 ${grupo.titulo ? "pl-9" : "pl-3"} text-[15px] rounded-md transition-colors ${
                   itemAtivo
-                    ? "font-semibold text-marca bg-marca-clara shadow-[inset_2px_0_0_var(--color-marca)]"
+                    ? "font-semibold text-white bg-selecao"
                     : "text-texto hover:text-tinta hover:bg-sutil"
                 }`}
               >

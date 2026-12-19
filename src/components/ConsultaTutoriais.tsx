@@ -1,7 +1,7 @@
 import { CabecalhoDetalhe } from "@/components/CabecalhoDetalhe";
+import { Codigo } from "@/components/Codigo";
 import { ConsultaReferencia } from "@/components/ConsultaReferencia";
 import { EstadoVazio } from "@/components/EstadoVazio";
-import { Etiqueta } from "@/components/Etiqueta";
 import { GaleriaMidias } from "@/components/GaleriaMidias";
 import { ListaPassos } from "@/components/ListaPassos";
 import { Observacao } from "@/components/Observacao";
@@ -32,13 +32,13 @@ export function ConsultaTutoriais({
       exemploBusca={exemploBusca}
       itens={tutoriais.map((tutorial) => ({
         identificador: tutorial.slug,
-        etiqueta: <Etiqueta>{tutorial.rotulo}</Etiqueta>,
+        etiqueta: <Codigo emColuna>{tutorial.rotulo}</Codigo>,
         nome: tutorial.titulo,
         textoBusca: `${tutorial.rotulo} ${tutorial.titulo} ${tutorial.comando ?? ""} ${tutorial.categoriaTutorial.nome} ${tutorial.descricao}`,
         detalhe: (
           <>
             <CabecalhoDetalhe
-              etiqueta={<Etiqueta>{tutorial.rotulo}</Etiqueta>}
+              etiqueta={<Codigo>{tutorial.rotulo}</Codigo>}
               titulo={tutorial.titulo}
               resumo={tutorial.descricao}
               metadados={[

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { CabecalhoDetalhe } from "@/components/CabecalhoDetalhe";
 import { CabecalhoPagina } from "@/components/CabecalhoPagina";
+import { Codigo } from "@/components/Codigo";
 import { ConsultaReferencia } from "@/components/ConsultaReferencia";
 import { EstadoVazio } from "@/components/EstadoVazio";
-import { Etiqueta } from "@/components/Etiqueta";
 import { GaleriaMidias } from "@/components/GaleriaMidias";
 import { MarcadorPedido } from "@/components/MarcadorPedido";
 import { Observacao } from "@/components/Observacao";
@@ -52,13 +52,13 @@ export default async function ProcedimentosDesenhoPage() {
 
             return {
               identificador: representacao.slug,
-              etiqueta: <Etiqueta>{representacao.codigo}</Etiqueta>,
+              etiqueta: <Codigo emColuna>{representacao.codigo}</Codigo>,
               nome: representacao.nome,
               textoBusca: `${representacao.codigo} ${representacao.nome}`,
               detalhe: (
                 <>
                   <CabecalhoDetalhe
-                    etiqueta={<Etiqueta>{representacao.codigo}</Etiqueta>}
+                    etiqueta={<Codigo>{representacao.codigo}</Codigo>}
                     titulo={representacao.nome}
                   />
                   {midias.length > 0 && <GaleriaMidias midias={midias} />}

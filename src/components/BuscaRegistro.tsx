@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { CampoBusca } from "@/components/CampoBusca";
-import { Etiqueta } from "@/components/Etiqueta";
+import { Codigo } from "@/components/Codigo";
 import { normalizarTexto } from "@/lib/normalizarTexto";
 
 export interface RegistroBuscavel {
@@ -61,15 +61,11 @@ export function BuscaRegistro({
                   aria-current={selecionado ? "true" : undefined}
                   onClick={() => aoSelecionar(registro.id)}
                   className={`flex items-center w-full min-h-12 px-3.5 py-2 gap-3 text-left cursor-pointer transition-colors ${
-                    selecionado
-                      ? "bg-marca-clara shadow-[inset_2px_0_0_var(--color-marca)]"
-                      : "bg-superficie hover:bg-sutil"
+                    selecionado ? "text-white bg-selecao" : "text-tinta bg-superficie hover:bg-sutil"
                   }`}
                 >
-                  {registro.etiqueta && <Etiqueta>{registro.etiqueta}</Etiqueta>}
-                  <span
-                    className={`flex-1 min-w-0 truncate text-[15px] ${selecionado ? "font-semibold text-marca" : "text-tinta"}`}
-                  >
+                  {registro.etiqueta && <Codigo emColuna>{registro.etiqueta}</Codigo>}
+                  <span className={`flex-1 min-w-0 line-clamp-3 text-[15px]/snug ${selecionado ? "font-semibold" : ""}`}>
                     {registro.nome}
                   </span>
                 </button>

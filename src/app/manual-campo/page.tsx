@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { CabecalhoDetalhe } from "@/components/CabecalhoDetalhe";
 import { CabecalhoPagina } from "@/components/CabecalhoPagina";
+import { Codigo } from "@/components/Codigo";
 import { ConsultaReferencia } from "@/components/ConsultaReferencia";
 import { EstadoVazio } from "@/components/EstadoVazio";
-import { Etiqueta } from "@/components/Etiqueta";
 import { GaleriaMidias } from "@/components/GaleriaMidias";
 import { MarcadorPedido } from "@/components/MarcadorPedido";
 import { Observacao } from "@/components/Observacao";
@@ -52,14 +52,14 @@ export default async function ManualCampoPage() {
 
             return {
               identificador: elemento.slug,
-              etiqueta: <Etiqueta>{elemento.codigo}</Etiqueta>,
+              etiqueta: <Codigo emColuna>{elemento.codigo}</Codigo>,
               nome: elemento.nome,
               complemento: elemento.tipoElemento.nome,
               textoBusca: `${elemento.codigo} ${elemento.nome} ${elemento.categoriaElemento.nome}`,
               detalhe: (
                 <>
                   <CabecalhoDetalhe
-                    etiqueta={<Etiqueta>{elemento.codigo}</Etiqueta>}
+                    etiqueta={<Codigo>{elemento.codigo}</Codigo>}
                     titulo={elemento.nome}
                     metadados={[
                       { rotulo: "Tipo", valor: elemento.tipoElemento.nome },

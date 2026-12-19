@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { CampoBusca } from "@/components/CampoBusca";
+import { Codigo } from "@/components/Codigo";
 import { EstadoVazio } from "@/components/EstadoVazio";
-import { Etiqueta } from "@/components/Etiqueta";
 import { IconeSetaDireita } from "@/components/Icones";
 import type { ResultadoBusca } from "@/lib/buscaGeral";
 import { PARAMETRO_TERMO, trocarParametrosEndereco } from "@/lib/enderecoConsulta";
@@ -88,10 +88,10 @@ function BuscaGeralDoEndereco({ resultados }: PropriedadesBuscaGeral) {
                 <li key={resultado.chave}>
                   <Link
                     href={resultado.caminho}
-                    className="flex items-center w-full min-h-13 px-3.5 py-2.5 gap-3 transition-colors hover:bg-sutil"
+                    className="flex items-center w-full min-h-13 px-3.5 py-2.5 gap-3 text-tinta transition-colors hover:bg-sutil"
                   >
-                    {resultado.etiqueta && <Etiqueta>{resultado.etiqueta}</Etiqueta>}
-                    <span className="flex-1 min-w-0 truncate text-[15px] text-tinta">{resultado.nome}</span>
+                    {resultado.etiqueta && <Codigo emColuna>{resultado.etiqueta}</Codigo>}
+                    <span className="flex-1 min-w-0 line-clamp-3 text-[15px]/snug">{resultado.nome}</span>
                     <span className="flex shrink-0 items-center gap-1 text-[13px] text-suave">
                       {resultado.complemento}
                       <IconeSetaDireita className="size-4" />

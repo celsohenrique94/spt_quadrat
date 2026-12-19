@@ -11,8 +11,7 @@ import { CAMINHO_ADMIN, CAMINHO_ENTRAR, caminhoDoAdmin } from "@/lib/login";
 const CLASSES_BOTAO_TOPO =
   "inline-flex items-center min-h-10 px-4 py-2 text-sm font-semibold whitespace-nowrap border rounded-md transition-colors";
 
-const CLASSES_BOTAO_TOPO_NORMAL =
-  "text-white bg-tinta border-tinta hover:bg-neutral-800 hover:border-neutral-800 dark:text-black dark:bg-white dark:border-white dark:hover:bg-white dark:hover:border-white";
+const CLASSES_BOTAO_TOPO_NORMAL = "text-sobre-marca bg-marca border-marca hover:bg-marca-forte";
 
 interface PropriedadesHeader {
   menuAberto: boolean;
@@ -27,7 +26,7 @@ function LinkPainelAdmin({ rotaAdminAtiva, aoNavegar }: { rotaAdminAtiva: boolea
       aria-current={rotaAdminAtiva ? "page" : undefined}
       onClick={aoNavegar}
       className={`${CLASSES_BOTAO_TOPO} ${
-        rotaAdminAtiva ? "text-sobre-marca bg-marca border-marca" : CLASSES_BOTAO_TOPO_NORMAL
+        rotaAdminAtiva ? "text-marca bg-fundo border-marca" : CLASSES_BOTAO_TOPO_NORMAL
       }`}
     >
       {/* No celular fica só "Admin", para caber ao lado do perfil. O span de fora segura o espaço

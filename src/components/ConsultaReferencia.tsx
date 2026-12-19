@@ -115,21 +115,20 @@ function ConsultaReferenciaDoEndereco({
                     type="button"
                     aria-current={selecionado ? "true" : undefined}
                     onClick={() => selecionarItem(item.identificador)}
-                    className={`flex items-center w-full min-h-13 px-3.5 py-2.5 gap-3 text-left cursor-pointer transition-colors ${
-                      selecionado
-                        ? "bg-marca-clara shadow-[inset_2px_0_0_var(--color-marca)]"
-                        : "bg-superficie hover:bg-sutil"
+                    // Só a partir de md o item escolhido fica marcado: no celular a lista aparece sozinha, sem item aberto.
+                    className={`flex items-center w-full min-h-13 px-3.5 py-2.5 gap-3 text-left text-tinta bg-superficie cursor-pointer transition-colors ${
+                      selecionado ? "max-md:hover:bg-sutil md:text-white md:bg-selecao" : "hover:bg-sutil"
                     }`}
                   >
                     {item.etiqueta}
                     <span
-                      className={`flex-1 min-w-0 truncate text-[15px] ${
-                        selecionado ? "font-semibold text-marca" : "text-tinta"
-                      }`}
+                      className={`flex-1 min-w-0 line-clamp-3 text-[15px]/snug ${selecionado ? "md:font-semibold" : ""}`}
                     >
                       {item.nome}
                     </span>
-                    <span className="flex shrink-0 items-center gap-1 text-[13px] text-suave">
+                    <span
+                      className={`flex shrink-0 items-center gap-1 text-[13px] text-suave ${selecionado ? "md:text-white" : ""}`}
+                    >
                       {item.complemento}
                       <IconeSetaDireita className="size-4 md:hidden" />
                     </span>
@@ -140,7 +139,7 @@ function ConsultaReferenciaDoEndereco({
           </ul>
 
           <article
-            className={`flex flex-col p-5 gap-6 bg-superficie border border-linha rounded-lg sm:p-8 ${ocultarNoCelularSe(!detalheAbertoNoCelular)}`}
+            className={`flex flex-col gap-6 ${ocultarNoCelularSe(!detalheAbertoNoCelular)}`}
           >
             <button
               type="button"

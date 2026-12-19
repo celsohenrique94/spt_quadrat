@@ -22,6 +22,6 @@ export const APARENCIA_LOGIN = {
     colorDanger: "var(--color-erro)",
     colorSuccess: "var(--color-sucesso)",
     fontFamily: "var(--font-sans)",
-    borderRadius: "0.375rem",
+    borderRadius: "2px",
   },
 };

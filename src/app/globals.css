@@ -24,6 +24,13 @@
   --color-sutil-forte: #f1f5f9;
   --color-erro: #b91c1c;
   --color-sucesso: #15803d;
+  /* Fundo do item escolhido (menu, listas e filtros), sempre com texto branco nos dois temas. */
+  --color-selecao: #202576;
+
+  /* Cantos quase retos, como as formas do logo. */
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 3px;
 }
 
 /* Modo escuro (paleta "Cinza suave"): troca os valores dos tokens, as classes continuam as mesmas.
@@ -47,6 +54,7 @@
     --color-sutil-forte: #333333;
     --color-erro: #f87171;
     --color-sucesso: #4ade80;
+    --color-selecao: #3a42a8;
   }
 }
 

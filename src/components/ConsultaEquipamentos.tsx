@@ -45,7 +45,7 @@ function GrupoOpcoes({ idRotulo, rotulo, opcoes, idSelecionado, aoSelecionar }: 
               onClick={() => aoSelecionar(opcao.id)}
               className={`shrink-0 min-h-11 px-4 py-2 text-[15px] border rounded-md cursor-pointer snap-start transition-colors ${
                 selecionada
-                  ? "font-semibold text-marca bg-marca-clara border-marca"
+                  ? "font-semibold text-white bg-selecao border-selecao"
                   : "font-medium text-texto bg-superficie border-linha-forte hover:text-tinta hover:bg-sutil"
               }`}
             >

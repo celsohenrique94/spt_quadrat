@@ -34,7 +34,7 @@ const SECOES_MANUAIS: SecaoManual[] = [
         caminho: "/manual-campo/equipamentos",
       },
     ],
-    icone: <IconeManualCampo className="size-5" />,
+    icone: <IconeManualCampo className="size-6" />,
   },
   {
     titulo: "Manual de Desenho",
@@ -52,7 +52,7 @@ const SECOES_MANUAIS: SecaoManual[] = [
         caminho: "/manual-desenho/templates",
       },
     ],
-    icone: <IconeManualDesenho className="size-5" />,
+    icone: <IconeManualDesenho className="size-6" />,
   },
 ];
 
@@ -71,7 +71,7 @@ export default async function Home() {
               resumo: "Comandos, tutoriais e passo a passo.",
               caminho,
             })),
-            icone: <IconeSoftwares className="size-5" />,
+            icone: <IconeSoftwares className="size-6" />,
           },
         ];
 
@@ -88,9 +88,7 @@ export default async function Home() {
           <section key={secaoManual.titulo} className="flex flex-col gap-3">
             <div className="flex flex-col gap-1">
               <h2 className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-tinta">
-                <span className="grid place-items-center size-9 text-marca bg-marca-clara rounded-lg">
-                  {secaoManual.icone}
-                </span>
+                <span className="text-marca">{secaoManual.icone}</span>
                 {secaoManual.titulo}
               </h2>
               <p className="text-[15px] text-suave">{secaoManual.descricao}</p>
