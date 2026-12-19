@@ -12,9 +12,10 @@ import { formatarCpfCnpj, formatarData, lerDataIso, ROTULOS_SITUACAO } from "@/l
 const CLASSES_FILTRO =
   "w-full h-11 px-3 text-base text-tinta bg-superficie border border-linha-forte rounded-md placeholder:text-suave focus:border-marca focus:outline-2 focus:-outline-offset-1 focus:outline-marca";
 
-// No celular a tabela vira cartões e cada célula mostra o rótulo da coluna (data-rotulo).
+// Sem largura para as seis colunas, a tabela vira cartões e cada célula mostra o rótulo da coluna (data-rotulo).
+// Vale a largura da lista, e não a da tela, porque o menu lateral ocupa parte dela.
 const CLASSES_CELULA_ROTULADA =
-  "px-4 py-3.5 align-top max-sm:flex max-sm:p-0 max-sm:gap-2 max-sm:before:content-[attr(data-rotulo)] max-sm:before:w-20 max-sm:before:shrink-0 max-sm:before:text-[13px] max-sm:before:text-suave";
+  "px-4 py-3.5 align-top @max-4xl:flex @max-4xl:p-0 @max-4xl:gap-2 @max-4xl:before:content-[attr(data-rotulo)] @max-4xl:before:w-20 @max-4xl:before:shrink-0 @max-4xl:before:text-[13px] @max-4xl:before:text-suave";
 
 export function ListaOrdensServico({ ordens }: { ordens: OrdemServicoResumo[] }) {
   const [numeroBuscado, definirNumeroBuscado] = useState("");
@@ -92,9 +93,9 @@ export function ListaOrdensServico({ ordens }: { ordens: OrdemServicoResumo[] })
             {ordensFiltradas.length === 1 ? "1 OS" : `${ordensFiltradas.length} OS`}
           </p>
 
-          <div className="overflow-hidden border border-linha rounded-lg">
+          <div className="@container overflow-hidden border border-linha rounded-lg">
             <table className="w-full border-collapse">
-              <thead className="max-sm:hidden">
+              <thead className="@max-4xl:hidden">
                 <tr className="text-[13px] font-semibold text-left text-suave bg-sutil border-b border-linha">
                   <th className="px-4 py-2.5">Nº</th>
                   <th className="px-4 py-2.5">Cliente</th>
@@ -110,7 +111,7 @@ export function ListaOrdensServico({ ordens }: { ordens: OrdemServicoResumo[] })
                 {ordensFiltradas.map((ordem) => (
                   <tr
                     key={ordem.numero}
-                    className="border-b border-linha last:border-b-0 max-sm:grid max-sm:px-4 max-sm:py-3 max-sm:gap-1"
+                    className="border-b border-linha last:border-b-0 @max-4xl:grid @max-4xl:px-4 @max-4xl:py-3 @max-4xl:gap-1"
                   >
                     <td data-rotulo="Nº" className={`${CLASSES_CELULA_ROTULADA} font-semibold tabular-nums text-tinta`}>
                       {ordem.numero}
@@ -130,7 +131,7 @@ export function ListaOrdensServico({ ordens }: { ordens: OrdemServicoResumo[] })
                     <td data-rotulo="Situação" className={CLASSES_CELULA_ROTULADA}>
                       <Etiqueta>{ROTULOS_SITUACAO[ordem.situacao]}</Etiqueta>
                     </td>
-                    <td className="px-4 py-3.5 text-right align-top max-sm:p-0 max-sm:pt-2 max-sm:text-left">
+                    <td className="px-4 py-3.5 text-right align-top @max-4xl:p-0 @max-4xl:pt-2 @max-4xl:text-left">
                       <Link
                         href={`/admin/ordens-servico/${ordem.numero}`}
                         aria-label={`Abrir a OS nº ${ordem.numero}`}

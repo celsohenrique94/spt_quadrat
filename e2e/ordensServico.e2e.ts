@@ -208,3 +208,16 @@ test("lista: da mais nova para a mais antiga, com filtros por número, CPF/CNPJ 
   await abrir.click();
   await expect(page).toHaveURL(/\/admin\/ordens-servico\/1$/);
 });
+
+test("lista: cabe na moldura em qualquer largura de tela, sem cortar o botão Abrir", async ({ page }) => {
+  await page.goto("/admin/ordens-servico");
+  await expect(page.getByRole("link", { name: "Abrir a OS nº 2" })).toBeVisible();
+  // A moldura corta o que passa dela, e o Playwright considera visível um botão cortado: por isso a medida.
+  const sobraForaDaMoldura = () =>
+    page.locator("table").evaluate((tabela) => tabela.parentElement!.scrollWidth - tabela.parentElement!.clientWidth);
+
+  for (const largura of [360, 640, 768, 1024, 1180, 1280]) {
+    await page.setViewportSize({ width: largura, height: 900 });
+    await expect.poll(sobraForaDaMoldura, `largura de ${largura} px`).toBe(0);
+  }
+});
