@@ -113,7 +113,7 @@ export function CampoImagem({ valorInicial = "", erro, ocupaLinhaInteira, ...cam
           src={link}
           alt={`Prévia: ${campo.rotulo}`}
           onError={() => definirLinkSemPrevia(link)}
-          className="self-start w-auto max-h-40 bg-sutil border border-linha rounded-md"
+          className="self-start w-auto max-h-40 bg-sutil rounded-md"
         />
       )}
     </div>

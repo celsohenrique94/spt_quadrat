@@ -82,13 +82,13 @@ function BuscaGeralDoEndereco({ resultados }: PropriedadesBuscaGeral) {
             </h2>
             <ul
               aria-label={secao}
-              className="overflow-hidden bg-superficie border border-linha rounded-lg divide-y divide-linha"
+              className="overflow-hidden rounded-lg"
             >
               {itens.map((resultado) => (
-                <li key={resultado.chave}>
+                <li key={resultado.chave} className="odd:bg-faixa">
                   <Link
                     href={resultado.caminho}
-                    className="flex items-center w-full min-h-13 px-3.5 py-2.5 gap-3 text-tinta transition-colors hover:bg-sutil"
+                    className="flex items-center w-full min-h-13 px-3.5 py-2.5 gap-3 text-tinta transition-colors hover:bg-faixa-forte"
                   >
                     {resultado.etiqueta && <Codigo emColuna>{resultado.etiqueta}</Codigo>}
                     <span className="flex-1 min-w-0 line-clamp-3 text-[15px]/snug">{resultado.nome}</span>

@@ -81,7 +81,7 @@ function ImagemGaleria({ midia }: { midia: Midia }) {
 
   return (
     <div
-      className={`overflow-hidden ${carregada ? "w-fit max-w-full" : "aspect-16/10"} bg-sutil border border-linha rounded-lg`}
+      className={`overflow-hidden ${carregada ? "w-fit max-w-full" : "aspect-16/10"} bg-sutil rounded-lg`}
     >
       <button
         type="button"
@@ -116,7 +116,7 @@ export function GaleriaMidias({ midias }: { midias: Midia[] }) {
         return (
           <figure key={midia.rotulo} className="flex flex-col gap-1.5">
             {midia.tipo === "video" ? (
-              <div className="overflow-hidden aspect-16/10 bg-sutil border border-linha rounded-lg">
+              <div className="overflow-hidden aspect-16/10 bg-sutil rounded-lg">
                 <VideoYoutube link={midia.link} titulo={midia.rotulo} />
               </div>
             ) : (

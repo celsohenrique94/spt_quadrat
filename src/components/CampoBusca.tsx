@@ -32,7 +32,7 @@ export function CampoBusca({
           placeholder={exemplo}
           autoComplete="off"
           autoFocus={focoAutomatico}
-          className="w-full h-11 pr-3 pl-10 text-base text-tinta bg-superficie border border-linha-forte rounded-md placeholder:text-suave focus:border-marca focus:outline-2 focus:-outline-offset-1 focus:outline-marca"
+          className="w-full h-11 pr-3 pl-10 text-base text-tinta bg-superficie border border-linha-forte rounded-md placeholder:text-exemplo focus:border-marca focus:outline-2 focus:-outline-offset-1 focus:outline-marca"
         />
       </div>
     </div>

@@ -11,7 +11,7 @@ import { CAMINHO_ADMIN, CAMINHO_ENTRAR, caminhoDoAdmin } from "@/lib/login";
 const CLASSES_BOTAO_TOPO =
   "inline-flex items-center min-h-10 px-4 py-2 text-sm font-semibold whitespace-nowrap border rounded-md transition-colors";
 
-const CLASSES_BOTAO_TOPO_NORMAL = "text-sobre-marca bg-marca border-marca hover:bg-marca-forte";
+const CLASSES_BOTAO_TOPO_NORMAL = "text-topo bg-white border-white hover:bg-white/90";
 
 interface PropriedadesHeader {
   menuAberto: boolean;
@@ -26,7 +26,7 @@ function LinkPainelAdmin({ rotaAdminAtiva, aoNavegar }: { rotaAdminAtiva: boolea
       aria-current={rotaAdminAtiva ? "page" : undefined}
       onClick={aoNavegar}
       className={`${CLASSES_BOTAO_TOPO} ${
-        rotaAdminAtiva ? "text-marca bg-fundo border-marca" : CLASSES_BOTAO_TOPO_NORMAL
+        rotaAdminAtiva ? "text-white border-white hover:bg-white/10" : CLASSES_BOTAO_TOPO_NORMAL
       }`}
     >
       {/* No celular fica só "Admin", para caber ao lado do perfil. O span de fora segura o espaço
@@ -44,7 +44,7 @@ function LinkPainelAdminDaRota({ aoNavegar }: { aoNavegar: () => void }) {
 
 export function Header({ menuAberto, aoAlternarMenu, aoNavegar }: PropriedadesHeader) {
   return (
-    <header className="sticky top-0 z-40 h-15 bg-fundo border-b border-linha print:hidden">
+    <header className="sticky top-0 z-40 h-15 bg-topo print:hidden [&_:focus-visible]:outline-white">
       {/* Mesma largura máxima do conteúdo; lg:pl-6 alinha o logo ao texto da barra lateral e lg:pr-12 à borda direita da página. */}
       <div className="flex items-center w-full max-w-[1320px] h-full mx-auto px-4 gap-2 sm:px-8 sm:gap-3 lg:pr-12 lg:pl-6">
         <button
@@ -53,7 +53,7 @@ export function Header({ menuAberto, aoAlternarMenu, aoNavegar }: PropriedadesHe
           aria-expanded={menuAberto}
           aria-controls={ID_BARRA_LATERAL}
           onClick={aoAlternarMenu}
-          className="grid place-items-center size-11 -ml-2.5 text-tinta rounded-md cursor-pointer transition-colors hover:bg-sutil lg:hidden"
+          className="grid place-items-center size-11 -ml-2.5 text-white rounded-md cursor-pointer transition-colors hover:bg-white/10 lg:hidden"
         >
           {menuAberto ? (
             <IconeFechar className="size-5.5" />
@@ -71,31 +71,22 @@ export function Header({ menuAberto, aoAlternarMenu, aoNavegar }: PropriedadesHe
             className="flex shrink-0 items-center rounded-md"
           >
             <Image
-              src="/logoquadrat-horizontal.png"
-              alt="Logo Quadrat Topografia"
-              width={1024}
-              height={238}
-              loading="eager"
-              className="w-auto h-6 dark:hidden"
-            />
-            <Image
               src="/logoquadrat-horizontal-branca.png"
               alt="Logo Quadrat Topografia"
               width={1024}
               height={238}
               loading="eager"
-              className="hidden w-auto h-6 dark:block"
+              className="w-auto h-6"
             />
           </Link>
 
-          <span aria-hidden="true" className="hidden w-px h-5 bg-linha sm:block" />
           {/* No celular só cabe a lupa, com o Admin e o perfil: a página inicial continua no logo e no Início da
               gaveta. De 640 a 767px a lupa fica sem o nome, para caber ao lado de Início; o nome continua
               para o leitor de tela. */}
           <Link
             href="/"
             onClick={aoNavegar}
-            className="hidden shrink-0 items-center h-10 px-4 text-sm font-semibold whitespace-nowrap text-tinta bg-fundo border border-linha-forte rounded-md transition-colors hover:bg-sutil sm:inline-flex lg:ml-auto"
+            className="hidden shrink-0 items-center h-10 px-4 text-sm font-semibold whitespace-nowrap text-white rounded-md transition-colors hover:bg-white/10 sm:inline-flex lg:ml-auto"
           >
             Início
           </Link>
@@ -103,7 +94,7 @@ export function Header({ menuAberto, aoAlternarMenu, aoNavegar }: PropriedadesHe
         <Link
           href="/busca"
           onClick={aoNavegar}
-          className="inline-flex shrink-0 items-center justify-center size-10 gap-2 text-sm font-semibold whitespace-nowrap text-tinta bg-fundo border border-linha-forte rounded-md transition-colors hover:bg-sutil md:w-auto md:px-4"
+          className="inline-flex shrink-0 items-center justify-center size-10 gap-2 text-sm font-semibold whitespace-nowrap text-white rounded-md transition-colors hover:bg-white/10 md:w-auto md:px-4"
         >
           <IconeBusca className="size-4.5" />
           <span className="sr-only md:not-sr-only">Buscar</span>

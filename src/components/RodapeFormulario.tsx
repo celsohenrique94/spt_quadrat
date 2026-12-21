@@ -9,7 +9,7 @@ interface PropriedadesRodapeFormulario {
 
 export function RodapeFormulario({ estado, enviando, semAlteracoes = false }: PropriedadesRodapeFormulario) {
   return (
-    <div className="flex flex-col items-start pt-4 gap-2 border-t border-linha">
+    <div className="flex flex-col items-start gap-2">
       <button
         type="submit"
         disabled={enviando || semAlteracoes}

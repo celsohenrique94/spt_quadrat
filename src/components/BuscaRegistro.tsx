@@ -50,18 +50,18 @@ export function BuscaRegistro({
       {registrosFiltrados.length > 0 && (
         <ul
           aria-label="Resultados"
-          className="max-h-72 overflow-y-auto border border-linha rounded-lg divide-y divide-linha"
+          className="max-h-72 overflow-y-auto rounded-lg"
         >
           {registrosFiltrados.map((registro) => {
             const selecionado = registro.id === idSelecionado;
             return (
-              <li key={registro.id}>
+              <li key={registro.id} className="odd:bg-faixa">
                 <button
                   type="button"
                   aria-current={selecionado ? "true" : undefined}
                   onClick={() => aoSelecionar(registro.id)}
                   className={`flex items-center w-full min-h-12 px-3.5 py-2 gap-3 text-left cursor-pointer transition-colors ${
-                    selecionado ? "text-white bg-selecao" : "text-tinta bg-superficie hover:bg-sutil"
+                    selecionado ? "text-white bg-selecao" : "text-tinta hover:bg-faixa-forte"
                   }`}
                 >
                   {registro.etiqueta && <Codigo emColuna>{registro.etiqueta}</Codigo>}

@@ -10,7 +10,7 @@ import type { OrdemServicoResumo } from "@/lib/leiturasOrdensServico";
 import { formatarCpfCnpj, formatarData, lerDataIso, ROTULOS_SITUACAO } from "@/lib/ordensServico";
 
 const CLASSES_FILTRO =
-  "w-full h-11 px-3 text-base text-tinta bg-superficie border border-linha-forte rounded-md placeholder:text-suave focus:border-marca focus:outline-2 focus:-outline-offset-1 focus:outline-marca";
+  "w-full h-11 px-3 text-base text-tinta bg-superficie border border-linha-forte rounded-md placeholder:text-exemplo focus:border-marca focus:outline-2 focus:-outline-offset-1 focus:outline-marca";
 
 // Sem largura para as seis colunas, a tabela vira cartões e cada célula mostra o rótulo da coluna (data-rotulo).
 // Vale a largura da lista, e não a da tela, porque o menu lateral ocupa parte dela.
@@ -93,10 +93,10 @@ export function ListaOrdensServico({ ordens }: { ordens: OrdemServicoResumo[] })
             {ordensFiltradas.length === 1 ? "1 OS" : `${ordensFiltradas.length} OS`}
           </p>
 
-          <div className="@container overflow-hidden border border-linha rounded-lg">
+          <div className="@container overflow-hidden rounded-lg">
             <table className="w-full border-collapse">
               <thead className="@max-4xl:hidden">
-                <tr className="text-[13px] font-semibold text-left text-suave bg-sutil border-b border-linha">
+                <tr className="text-[13px] font-semibold text-left text-suave">
                   <th className="px-4 py-2.5">Nº</th>
                   <th className="px-4 py-2.5">Cliente</th>
                   <th className="px-4 py-2.5">Tipo de serviço</th>
@@ -111,7 +111,7 @@ export function ListaOrdensServico({ ordens }: { ordens: OrdemServicoResumo[] })
                 {ordensFiltradas.map((ordem) => (
                   <tr
                     key={ordem.numero}
-                    className="border-b border-linha last:border-b-0 @max-4xl:grid @max-4xl:px-4 @max-4xl:py-3 @max-4xl:gap-1"
+                    className="odd:bg-faixa @max-4xl:grid @max-4xl:px-4 @max-4xl:py-3 @max-4xl:gap-1"
                   >
                     <td data-rotulo="Nº" className={`${CLASSES_CELULA_ROTULADA} font-semibold tabular-nums text-tinta`}>
                       {ordem.numero}

@@ -10,7 +10,7 @@ import {
 } from "@/lib/listaTabelasOpcoes";
 
 const CLASSES_ENTRADA =
-  "w-full px-3 py-2.5 text-base text-tinta bg-superficie border border-linha-forte rounded-md placeholder:text-suave focus:border-marca focus:outline-2 focus:-outline-offset-1 focus:outline-marca read-only:opacity-60 read-only:cursor-not-allowed";
+  "w-full px-3 py-2.5 text-base text-tinta bg-superficie border border-linha-forte rounded-md placeholder:text-exemplo focus:border-marca focus:outline-2 focus:-outline-offset-1 focus:outline-marca read-only:opacity-60 read-only:cursor-not-allowed";
 
 const CLASSES_SELECAO =
   "w-full h-11 px-3 text-base text-tinta bg-superficie border border-linha-forte rounded-md focus:border-marca focus:outline-2 focus:-outline-offset-1 focus:outline-marca disabled:opacity-60 disabled:cursor-not-allowed";

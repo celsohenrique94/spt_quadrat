@@ -49,7 +49,7 @@ export function FormularioTemplate({
   }
 
   return (
-    <div className="flex flex-col p-5 gap-5 bg-superficie border border-linha rounded-lg sm:p-8">
+    <div className="flex flex-col gap-5">
       {modo === "editar" && (
         // Fica fora do <form> para não ser limpo quando o React refaz o formulário após salvar.
         <CampoSelecao

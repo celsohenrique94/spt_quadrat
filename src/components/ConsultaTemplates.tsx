@@ -99,10 +99,10 @@ export function ConsultaTemplates({ templates }: { templates: TemplateConsulta[]
               : `${templatesFiltrados.length} materiais`}
           </p>
 
-          <div className="overflow-hidden border border-linha rounded-lg">
+          <div className="overflow-hidden rounded-lg">
             <table className="w-full border-collapse">
               <thead className="max-sm:hidden">
-                <tr className="text-[13px] font-semibold text-left text-suave bg-sutil border-b border-linha">
+                <tr className="text-[13px] font-semibold text-left text-suave">
                   <th className="px-4 py-2.5">Material</th>
                   <th className="px-4 py-2.5">Contrato</th>
                   <th className="px-4 py-2.5">Atividade</th>
@@ -116,7 +116,7 @@ export function ConsultaTemplates({ templates }: { templates: TemplateConsulta[]
                 {templatesFiltrados.map((template) => (
                   <tr
                     key={template.id}
-                    className="border-b border-linha last:border-b-0 max-sm:grid max-sm:px-4 max-sm:py-3 max-sm:gap-1"
+                    className="odd:bg-faixa max-sm:grid max-sm:px-4 max-sm:py-3 max-sm:gap-1"
                   >
                     <td className="px-4 py-3.5 align-top max-sm:p-0">
                       <span className="block font-semibold text-tinta">{template.titulo}</span>

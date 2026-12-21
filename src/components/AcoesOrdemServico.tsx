@@ -69,7 +69,7 @@ function ConfirmacaoFinalizacao({ numero, tipo, acao }: PropriedadesConfirmacao)
         ref={janela}
         onClose={aoFechar}
         aria-labelledby={`${tipo}-titulo`}
-        className="w-[min(28rem,calc(100vw-2rem))] m-auto text-texto bg-superficie border border-linha rounded-lg shadow-xl backdrop:bg-black/50"
+        className="w-[min(28rem,calc(100vw-2rem))] m-auto text-texto bg-superficie rounded-lg shadow-xl backdrop:bg-black/50"
       >
         <form action={enviar} noValidate className="flex flex-col p-5 gap-4 sm:p-6">
           <h2 id={`${tipo}-titulo`} className="text-lg font-bold text-tinta">
@@ -97,7 +97,7 @@ function ConfirmacaoFinalizacao({ numero, tipo, acao }: PropriedadesConfirmacao)
               erro={erros.numeroConfirmado}
             />
           </div>
-          <div className="flex flex-wrap justify-end pt-4 gap-3 border-t border-linha">
+          <div className="flex flex-wrap justify-end gap-3">
             <button type="button" onClick={() => janela.current?.close()} className={CLASSES_BOTAO_NEUTRO}>
               Voltar
             </button>

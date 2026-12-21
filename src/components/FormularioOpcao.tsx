@@ -54,7 +54,7 @@ export function FormularioOpcao({
     (pai && valoresDigitados?.[pai.campo]) ?? (opcaoEmEdicao?.paiId ? String(opcaoEmEdicao.paiId) : "");
 
   return (
-    <div className="flex flex-col p-5 gap-5 bg-superficie border border-linha rounded-lg sm:p-8">
+    <div className="flex flex-col gap-5">
       {modo === "editar" && (
         // Fica fora do <form> para não ser limpa quando o React refaz o formulário após salvar.
         <CampoSelecao

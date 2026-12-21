@@ -7,7 +7,7 @@ interface PropriedadesEstadoVazio {
 
 export function EstadoVazio({ mensagem, children }: PropriedadesEstadoVazio) {
   return (
-    <div className="flex flex-col items-center px-4 py-8 gap-3 text-center text-suave border border-dashed border-linha-forte rounded-lg">
+    <div className="flex flex-col items-center px-4 py-8 gap-3 text-center text-suave bg-faixa rounded-lg">
       <p>{mensagem}</p>
       {children}
     </div>

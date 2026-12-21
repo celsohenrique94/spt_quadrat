@@ -9,12 +9,12 @@ interface Modulo {
 
 export function ListaModulos({ modulos }: { modulos: Modulo[] }) {
   return (
-    <ul className="overflow-hidden border border-linha rounded-lg divide-y divide-linha">
+    <ul className="-mx-3">
       {modulos.map((modulo) => (
         <li key={modulo.caminho}>
           <Link
             href={modulo.caminho}
-            className="group flex items-center px-4 py-3.5 gap-3 transition-colors hover:bg-sutil"
+            className="group flex items-center px-3 py-3 gap-3 rounded-md transition-colors hover:bg-faixa"
           >
             <span className="flex flex-col flex-1 min-w-0">
               <span className="text-[15px] font-semibold text-tinta group-hover:text-marca">

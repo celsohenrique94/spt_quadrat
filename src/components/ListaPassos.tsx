@@ -29,12 +29,6 @@ export function ListaPassos({ passos }: { passos: Passo[] }) {
             >
               {numeroPasso}
             </span>
-            {indice < passos.length - 1 && (
-              <span
-                aria-hidden="true"
-                className="absolute top-8 bottom-1 left-[13.5px] w-px bg-linha-forte"
-              />
-            )}
             <span>{passo.descricao}</span>
             {midiasPasso.length > 0 && (
               <div className="max-w-xs">

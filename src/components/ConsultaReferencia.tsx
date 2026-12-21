@@ -104,20 +104,20 @@ function ConsultaReferenciaDoEndereco({
         <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-[280px_minmax(0,1fr)]">
           <ul
             aria-label="Resultados"
-            className={`overflow-hidden border border-linha rounded-lg divide-y divide-linha md:sticky md:top-20 md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto ${ocultarNoCelularSe(detalheAbertoNoCelular)}`}
+            className={`overflow-hidden rounded-lg md:sticky md:top-20 md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto ${ocultarNoCelularSe(detalheAbertoNoCelular)}`}
           >
             {itensFiltrados.map((item) => {
               const selecionado = item.identificador === itemAtivo.identificador;
 
               return (
-                <li key={item.identificador}>
+                <li key={item.identificador} className="odd:bg-faixa">
                   <button
                     type="button"
                     aria-current={selecionado ? "true" : undefined}
                     onClick={() => selecionarItem(item.identificador)}
                     // Só a partir de md o item escolhido fica marcado: no celular a lista aparece sozinha, sem item aberto.
-                    className={`flex items-center w-full min-h-13 px-3.5 py-2.5 gap-3 text-left text-tinta bg-superficie cursor-pointer transition-colors ${
-                      selecionado ? "max-md:hover:bg-sutil md:text-white md:bg-selecao" : "hover:bg-sutil"
+                    className={`flex items-center w-full min-h-13 px-3.5 py-2.5 gap-3 text-left text-tinta cursor-pointer transition-colors ${
+                      selecionado ? "max-md:hover:bg-faixa-forte md:text-white md:bg-selecao" : "hover:bg-faixa-forte"
                     }`}
                   >
                     {item.etiqueta}

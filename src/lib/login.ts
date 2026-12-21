@@ -24,4 +24,8 @@ export const APARENCIA_LOGIN = {
     fontFamily: "var(--font-sans)",
     borderRadius: "2px",
   },
+  // Sem isto o exemplo do campo usa a cor dos textos de apoio e parece já preenchido.
+  elements: {
+    formFieldInput: { "&::placeholder": { color: "var(--color-exemplo)" } },
+  },
 };

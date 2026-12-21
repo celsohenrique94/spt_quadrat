@@ -19,7 +19,7 @@ export function CabecalhoDetalhe({
   metadados,
 }: PropriedadesCabecalhoDetalhe) {
   return (
-    <div className="flex flex-col items-start pb-5 gap-2.5 border-b border-linha">
+    <div className="flex flex-col items-start gap-2.5">
       {etiqueta}
       <h2 className="text-[22px]/snug font-bold tracking-tight text-tinta">
         {titulo}

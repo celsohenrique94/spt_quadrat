@@ -46,7 +46,7 @@ export function EditorPassos({ idPrefixo, passosIniciais, erros }: PropriedadesE
         return (
           <div
             key={passo.chave}
-            className="grid grid-cols-1 items-start p-4 gap-3 bg-sutil border border-linha rounded-md md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+            className="grid grid-cols-1 items-start p-4 gap-3 bg-faixa rounded-md md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
           >
             <div className="md:col-span-3">
               <CampoTexto

@@ -62,7 +62,7 @@ export function FormularioElemento({
       : textoOuVazio(elementoEmEdicao?.representacaoDesenho?.[campo]);
 
   return (
-    <div className="flex flex-col p-5 gap-6 bg-superficie border border-linha rounded-lg sm:p-8">
+    <div className="flex flex-col gap-6">
       {modo === "editar" && (
         // Fica fora do <form> para não ser limpa quando o React refaz o formulário após salvar.
         <BuscaRegistro
@@ -164,7 +164,7 @@ export function FormularioElemento({
               </div>
             </fieldset>
 
-            <fieldset className="pt-6 border-t border-linha">
+            <fieldset className="pt-4">
               <legend className="float-left w-full mb-4 text-base font-semibold text-tinta">Desenho</legend>
               <div className="grid grid-cols-1 clear-left gap-4 sm:grid-cols-2">
                 <CampoAreaTexto

@@ -334,7 +334,7 @@ export function FormularioOrdemServico({
       onChange={aoMudarFormulario}
       action={enviar}
       noValidate
-      className="flex flex-col p-5 gap-5 bg-superficie border border-linha rounded-lg sm:p-8"
+      className="flex flex-col gap-5"
     >
       {modo === "editar" && <input type="hidden" name="id" value={valoresSalvos.id} />}
 
