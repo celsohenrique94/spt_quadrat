@@ -48,8 +48,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           signInFallbackRedirectUrl={CAMINHO_ADMIN}
           afterSignOutUrl="/"
         >
-          <EstruturaNavegacao softwares={softwares}>{children}</EstruturaNavegacao>
-          <Footer />
+          <EstruturaNavegacao softwares={softwares}>
+            {children}
+            <Footer />
+          </EstruturaNavegacao>
         </ClerkProvider>
       </body>
     </html>
